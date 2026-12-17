@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark" data-media="manga" data-font="modern">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AnImal — Mangas y Animes</title>
+  <link id="app-favicon" rel="icon" type="image/svg+xml" href="icons/icon48.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="hub-shell" class="hub-shell pane-closed">
+    <aside class="nav-rail" aria-label="Navegación principal de AnImal">
+      <div class="rail-top">
+        <div class="brand-block">
+          <button
+            id="btn-mascot-picker"
+            class="mascot-avatar-btn"
+            type="button"
+            title="AnImal, cambiar mascota y tema"
+            aria-label="AnImal, cambiar mascota y tema"
+          ></button>
+          <span class="brand-wordmark" aria-label="AnImal">An<span class="brand-cap-i">I</span>mal</span>
+        </div>
+
+        <div id="rail-media-switch" class="media-switch" role="radiogroup" aria-label="Cambiar entre Mangas y Animes">
+          <button
+            id="switch-manga"
+            class="media-switch-btn active"
+            type="button"
+            role="radio"
+            aria-checked="true"
+            data-set-media="manga"
+            title="Modo Mangas"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H11v17H4.5A2.5 2.5 0 0 0 2 22V5.5Z"/>
+              <path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H13v17h6.5a2.5 2.5 0 0 1 2.5 2V5.5Z"/>
+            </svg>
+            <span>Mangas</span>
+          </button>
+          <button
+            id="switch-anime"
+            class="media-switch-btn"
+            type="button"
+            role="radio"
+            aria-checked="false"
+            data-set-media="anime"
+            title="Modo Animes"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="4" width="20" height="16" rx="3"/>
+              <polygon points="10 8.5 16 12 10 15.5 10 8.5" fill="currentColor" stroke="none"/>
+            </svg>
+            <span>Animes</span>
+          </button>
+        </div>
+
+        <div class="rail-divider" role="separator"></div>
+
+        <nav class="rail-nav" aria-label="Secciones">
+          <button class="rail-btn active" type="button" data-nav="library" title="Biblioteca" aria-label="Biblioteca">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+            </svg>
+          </button>
+          <button class="rail-btn" type="button" data-nav="explore" title="Explorar" aria-label="Explorar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <polygon points="16 8 14 14 8 16 10 10 16 8"/>
+            </svg>
+          </button>
+          <button class="rail-btn" type="button" data-nav="history" title="Historial" aria-label="Historial">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <polyline points="12 7 12 12 15.5 14"/>
+            </svg>
+          </button>
+          <button class="rail-btn" type="button" data-nav="settings" title="Ajustes" aria-label="Ajustes">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+            </svg>
+          </button>
+        </nav>
+      </div>
+
+      <div class="rail-foot">
+        <button id="btn-rail-import" class="rail-btn" type="button" title="Importar respaldo (Mangas, Animes o ambos)" aria-label="Importar respaldo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+        </button>
+        <button id="btn-alerts" class="rail-btn" type="button" title="Alertas de nuevos lanzamientos" aria-label="Alertas">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+          </svg>
+          <span id="alerts-badge" class="rail-badge tabular hidden">0</span>
+        </button>
+        <button id="btn-quick-theme" class="rail-btn" type="button" title="Cambiar modo oscuro o claro" aria-label="Cambiar tema">
+          <svg id="theme-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+          </svg>
+        </button>
+        <button id="btn-add-external" class="rail-btn" type="button" title="Agregar enlace manual" aria-label="Agregar enlace manual">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+        </button>
+      </div>
+    </aside>
+
+    <main class="workspace-main">
+      <header class="top-bar">
+        <div class="mobile-brand-group">
+          <button id="btn-mobile-mascot" class="mascot-avatar-btn mobile-mascot-btn" type="button" aria-label="AnImal, cambiar mascota y tema"></button>
+          <span class="brand-wordmark mobile-wordmark">An<span class="brand-cap-i">I</span>mal</span>
+          <div class="mobile-media-switch" role="radiogroup" aria-label="Cambiar entre Mangas y Animes">
+            <button type="button" role="radio" aria-checked="true" data-set-media="manga" class="active">Mangas</button>
+            <button type="button" role="radio" aria-checked="false" data-set-media="anime">Animes</button>
+          </div>
+        </div>
+
+        <div class="view-heading">
+          <h1 id="view-title">Biblioteca</h1>
+          <span id="media-pill-tag" class="media-pill-tag">Mangas</span>
+          <span id="view-count" class="view-count tabular"></span>
+        </div>
+
+        <form id="omnibar-form" class="omnibar" role="search">
+          <svg class="omnibar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input id="omnibar-input" type="search" placeholder="Buscar obra (/)" autocomplete="off" aria-label="Buscar obra" />
+          <div class="omnibar-scope" role="group" aria-label="Alcance de búsqueda">
+            <button id="scope-library" class="scope-btn active" type="button" data-scope="library">Biblioteca</button>
+            <button id="scope-sources" class="scope-btn" type="button" data-scope="sources">Fuentes</button>
+          </div>
+        </form>
+
+        <div id="top-actions" class="top-actions">
+          <div id="density-group" class="density-group" role="group" aria-label="Tamaño de portadas">
+            <button class="density-btn" type="button" data-density="S" title="Compacto">S</button>
+            <button class="density-btn active" type="button" data-density="M" title="Normal">M</button>
+            <button class="density-btn" type="button" data-density="L" title="Grande">L</button>
+          </div>
+          <button id="btn-refresh" class="btn-ghost" type="button" title="Revisar nuevos estrenos">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="23 4 23 10 17 10"/>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+            </svg>
+            <span id="btn-refresh-label">Actualizar</span>
+          </button>
+        </div>
+      </header>
+
+      <div id="filter-strip" class="filter-strip"></div>
+
+      <section id="canvas-scroll" class="canvas-scroll" aria-live="polite"></section>
+    </main>
+
+    <aside id="detail-pane" class="detail-pane" aria-label="Ficha contextual de obra">
+      <div id="pane-scroll" class="pane-scroll"></div>
+    </aside>
+  </div>
+
+  <section id="stage-overlay" class="stage-overlay hidden" aria-label="Lector o reproductor inmersivo"></section>
+
+  <dialog id="mascot-dialog" class="modal" aria-labelledby="mascot-dialog-title">
+    <div class="modal-head">
+      <h2 id="mascot-dialog-title">Mascota y tema de AnImal</h2>
+      <button class="icon-btn" type="button" data-close-dialog="mascot-dialog" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="modal-body" id="mascot-dialog-body"></div>
+    <div class="modal-foot">
+      <button class="btn-primary" type="button" data-close-dialog="mascot-dialog">Listo</button>
+    </div>
+  </dialog>
+
+  <dialog id="import-dialog" class="modal" aria-labelledby="import-dialog-title">
+    <div class="modal-head">
+      <h2 id="import-dialog-title">Importar respaldo a AnImal</h2>
+      <button class="icon-btn" type="button" data-close-dialog="import-dialog" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="modal-body" id="import-dialog-body"></div>
+    <div class="modal-foot">
+      <button class="btn-ghost" type="button" data-close-dialog="import-dialog">Cancelar</button>
+      <button id="btn-confirm-import" class="btn-primary" type="button" disabled>Confirmar importación</button>
+    </div>
+  </dialog>
+
+  <dialog id="external-dialog" class="modal" aria-labelledby="external-dialog-title">
+    <div class="modal-head">
+      <h2 id="external-dialog-title">Agregar enlace manual</h2>
+      <button class="icon-btn" type="button" data-close-dialog="external-dialog" aria-label="Cerrar">✕</button>
+    </div>
+    <form id="external-form">
+      <div class="modal-body">
+        <input id="ext-key" type="hidden" />
+        <div class="field">
+          <label for="ext-media">Tipo de obra</label>
+          <select id="ext-media">
+            <option value="manga">Manga (capítulos)</option>
+            <option value="anime">Anime (episodios)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="ext-title">Título</label>
+          <input id="ext-title" type="text" required placeholder="Ej. Berserk o Frieren" />
+        </div>
+        <div class="field">
+          <label for="ext-url">URL externa</label>
+          <input id="ext-url" type="url" required placeholder="https://ejemplo.com/obra" />
+        </div>
+        <div class="field">
+          <label for="ext-cover">Portada (URL opcional)</label>
+          <input id="ext-cover" type="url" placeholder="https://ejemplo.com/portada.jpg" />
+        </div>
+        <div class="field-row-2">
+          <div class="field">
+            <label for="ext-current" id="ext-current-label">Último capítulo leído</label>
+            <input id="ext-current" type="number" min="0" step="any" value="0" />
+          </div>
+          <div class="field">
+            <label for="ext-total" id="ext-total-label">Total disponible</label>
+            <input id="ext-total" type="number" min="0" step="any" placeholder="Opcional" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="ext-status">Estado personal</label>
+          <select id="ext-status">
+            <option value="active">Leyendo</option>
+            <option value="plan">Pendiente</option>
+            <option value="completed">Completado</option>
+            <option value="paused">En pausa</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-ghost" type="button" data-close-dialog="external-dialog">Cancelar</button>
+        <button class="btn-primary" type="submit">Guardar enlace</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="alerts-dialog" class="modal" aria-labelledby="alerts-dialog-title">
+    <div class="modal-head">
+      <h2 id="alerts-dialog-title">Alertas de lanzamientos</h2>
+      <button class="icon-btn" type="button" data-close-dialog="alerts-dialog" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="modal-body" id="alerts-dialog-body"></div>
+    <div class="modal-foot">
+      <button id="btn-alerts-check" class="btn-ghost" type="button">Revisar ahora</button>
+      <button id="btn-alerts-mark-all" class="btn-ghost" type="button">Marcar leídas</button>
+      <button id="btn-clear-alerts" class="btn-danger-ghost" type="button">Limpiar</button>
+      <button class="btn-primary" type="button" data-close-dialog="alerts-dialog">Cerrar</button>
+    </div>
+  </dialog>
+
+  <dialog id="cover-dialog" class="modal modal-wide" aria-labelledby="cover-dialog-title">
+    <div class="modal-head">
+      <h2 id="cover-dialog-title">Selector de portadas HD</h2>
+      <button class="icon-btn" type="button" data-close-dialog="cover-dialog" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="modal-body" id="cover-dialog-body"></div>
+    <div class="modal-foot">
+      <button class="btn-ghost" type="button" data-close-dialog="cover-dialog">Cerrar</button>
+    </div>
+  </dialog>
+
+  <dialog id="link-dialog" class="modal modal-wide" aria-labelledby="link-dialog-title">
+    <div class="modal-head">
+      <h2 id="link-dialog-title">Vincular o unificar fuentes</h2>
+      <button class="icon-btn" type="button" data-close-dialog="link-dialog" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="modal-body" id="link-dialog-body"></div>
+    <div class="modal-foot">
+      <button class="btn-ghost" type="button" data-close-dialog="link-dialog">Cerrar</button>
+    </div>
+  </dialog>
+
+  <div id="snackbar" class="snackbar hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

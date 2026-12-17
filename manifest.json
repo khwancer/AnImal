@@ -1,0 +1,91 @@
+{
+  "manifest_version": 3,
+  "name": "AnImal",
+  "version": "1.0.0",
+  "description": "Biblioteca, lector de manga/manhwa y reproductor de anime unificados para PC (MangaDex, ManhwaWeb, CapibaraTraductor, Nexus Scan, TVAnime, JKAnime y AnimeYT).",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Abrir AnImal",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://capibaratraductor.com/*",
+        "https://nexusscanlation.com/*",
+        "https://tvanime.tv/*",
+        "https://*.tvanime.tv/*",
+        "https://jkanime.net/*",
+        "https://*.jkanime.net/*",
+        "https://animeyt.cc/*",
+        "https://*.animeyt.cc/*"
+      ],
+      "js": ["content_tracker.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "permissions": [
+    "storage",
+    "declarativeNetRequest",
+    "alarms",
+    "notifications"
+  ],
+  "host_permissions": [
+    "https://api.mangadex.org/*",
+    "https://uploads.mangadex.org/*",
+    "https://*.mangadex.network/*",
+    "https://api.manhwaweb.com/*",
+    "https://manhwaweb.com/*",
+    "https://*.img1mw.xyz/*",
+    "https://*.img2mw.xyz/*",
+    "https://img1mw.xyz/*",
+    "https://img2mw.xyz/*",
+    "https://capibaratraductor.com/*",
+    "https://r2.capibaratraductor.com/*",
+    "https://api.nexusscanlation.com/*",
+    "https://nexusscanlation.com/*",
+    "https://cdn.nexusscanlation.com/*",
+    "https://graphql.anilist.co/*",
+    "https://*.anilist.co/*",
+    "https://kitsu.io/*",
+    "https://media.kitsu.app/*",
+    "https://api.mangaupdates.com/*",
+    "https://cdn.mangaupdates.com/*",
+    "https://tvanime.tv/*",
+    "https://*.tvanime.tv/*",
+    "https://cdn.animeav1.com/*",
+    "https://player.zilla-networks.com/*",
+    "https://jkanime.net/*",
+    "https://*.jkanime.net/*",
+    "https://cdn.jkdesa.com/*",
+    "https://*.jkplayers.com/*",
+    "https://animeyt.cc/*",
+    "https://*.animeyt.cc/*",
+    "https://i0.wp.com/*",
+    "https://i1.wp.com/*",
+    "https://i2.wp.com/*",
+    "https://mytsumi.com/*",
+    "https://*.mytsumi.com/*"
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "referer_rules",
+        "enabled": true,
+        "path": "rules.json"
+      }
+    ]
+  }
+}
