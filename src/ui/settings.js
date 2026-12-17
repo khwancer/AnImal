@@ -218,6 +218,18 @@ export function renderSettingsView(state, container) {
 
         <div class="settings-row">
           <div class="settings-row-label">
+            <strong>Animaciones y micro-interacciones</strong>
+            <span>Transición circular de tema, cascada de portadas y físicas en paneles.</span>
+          </div>
+          <div class="segment-control" role="group" aria-label="Intensidad de animaciones">
+            <button class="seg-btn ${(s.motionLevel || 'full') === 'full' ? 'active' : ''}" type="button" data-motion-level="full">Completas</button>
+            <button class="seg-btn ${s.motionLevel === 'subtle' ? 'active' : ''}" type="button" data-motion-level="subtle">Sutiles</button>
+            <button class="seg-btn ${s.motionLevel === 'off' ? 'active' : ''}" type="button" data-motion-level="off">Desactivadas</button>
+          </div>
+        </div>
+
+        <div class="settings-row">
+          <div class="settings-row-label">
             <strong>Portadas animadas (GIF / WebP)</strong>
             <span>Controla el consumo de CPU en bibliotecas grandes.</span>
           </div>

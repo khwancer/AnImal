@@ -157,6 +157,10 @@ const state = {
   historyScope: 'active',
   mascotModalMedia: 'manga',
   themeTransitionTimer: null,
+  mascotHopTimer: null,
+  paneEnterTimer: null,
+  animateStagger: false,
+  favBurstKey: null,
   stage: null,
   importDraft: null,
   coverPicker: null,
@@ -210,7 +214,70 @@ function rgbaFromHex(hex, alpha) {
 const app = {
   state,
 
+  getMotionLevel() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return 'off';
+    }
+    return state.settings.motionLevel || 'full';
+  },
+
+  animateMascotHop() {
+    if (this.getMotionLevel() !== 'full') return;
+    const btns = [dom.mascotBtn, dom.mobileMascotBtn].filter(Boolean);
+    if (state.mascotHopTimer) clearTimeout(state.mascotHopTimer);
+    for (const b of btns) {
+      b.classList.remove('mascot-hop');
+      void b.offsetWidth;
+      b.classList.add('mascot-hop');
+    }
+    state.mascotHopTimer = setTimeout(() => {
+      for (const b of btns) b.classList.remove('mascot-hop');
+      state.mascotHopTimer = null;
+    }, 440);
+  },
+
+  runThemeChangeTransition(originEl, applyUpdates) {
+    const level = this.getMotionLevel();
+    if (level === 'off') {
+      applyUpdates();
+      return;
+    }
+    if (level === 'full' && typeof document.startViewTransition === 'function') {
+      const rect = originEl?.getBoundingClientRect?.();
+      const x = rect && rect.width > 0 ? rect.left + rect.width / 2 : 38;
+      const y = rect && rect.height > 0 ? rect.top + rect.height / 2 : 120;
+      const maxR = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y)
+      );
+      const vt = document.startViewTransition(() => {
+        applyUpdates();
+      });
+      vt.ready
+        .then(() => {
+          document.documentElement.animate(
+            {
+              clipPath: [
+                `circle(0px at ${x}px ${y}px)`,
+                `circle(${Math.ceil(maxR)}px at ${x}px ${y}px)`
+              ]
+            },
+            {
+              duration: 460,
+              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              pseudoElement: '::view-transition-new(root)'
+            }
+          );
+        })
+        .catch(() => {});
+      return;
+    }
+    this.triggerThemeTransition();
+    applyUpdates();
+  },
+
   triggerThemeTransition() {
+    if (this.getMotionLevel() === 'off') return;
     const root = document.documentElement;
     if (state.themeTransitionTimer) {
       clearTimeout(state.themeTransitionTimer);
@@ -225,66 +292,72 @@ const app = {
     }, 460);
   },
 
-  applyThemeAndBrand({ animate = false } = {}) {
-    if (animate) {
-      this.triggerThemeTransition();
-    }
-    const s = state.settings;
-    const media = normalizeMedia(state.media);
-    const mediaTheme = getMediaTheme(s, media);
-    const scheme = mediaTheme.colorScheme;
-    const theme = resolveMascotTheme(s, media);
+  applyThemeAndBrand({ animate = false, originEl = null } = {}) {
+    const applyTokens = () => {
+      const s = state.settings;
+      const media = normalizeMedia(state.media);
+      const mediaTheme = getMediaTheme(s, media);
+      const scheme = mediaTheme.colorScheme;
+      const theme = resolveMascotTheme(s, media);
 
-    const root = document.documentElement;
-    root.setAttribute('data-theme', scheme);
-    root.setAttribute('data-media', media);
-    root.setAttribute('data-font', s.font || 'modern');
+      const root = document.documentElement;
+      root.setAttribute('data-theme', scheme);
+      root.setAttribute('data-media', media);
+      root.setAttribute('data-font', s.font || 'modern');
+      root.setAttribute('data-motion', s.motionLevel || 'full');
 
-    root.style.setProperty('--canvas', theme.bg);
-    root.style.setProperty('--surface-pane', theme.surface);
-    root.style.setProperty('--surface-elevated', theme.surface2);
-    root.style.setProperty('--surface-rail', rgbaFromHex(theme.surface, scheme === 'light' ? 0.92 : 0.88));
-    root.style.setProperty('--ink-primary', theme.text);
-    root.style.setProperty('--ink-secondary', theme.muted);
-    root.style.setProperty('--accent', theme.accent);
-    root.style.setProperty('--accent-hover', theme.accentHover);
-    root.style.setProperty('--accent-ink', theme.accentInk);
-    root.style.setProperty('--accent-text', theme.accentText);
-    root.style.setProperty('--accent-soft', theme.accentSoft);
-    root.style.setProperty('--accent-glow', theme.accentGlow);
-    root.style.setProperty('--status-done', theme.statusUnread);
-    root.style.setProperty('--status-unread', theme.statusUnread || '#4ade80');
-    root.style.setProperty('--status-caught-up', theme.statusCaughtUp || '#ef4444');
-    root.style.setProperty(
-      '--pane-backdrop-fade',
-      `linear-gradient(180deg, ${rgbaFromHex(theme.surface, 0.28)} 0%, ${rgbaFromHex(theme.surface, 0.9)} 65%, ${theme.surface} 100%)`
-    );
+      root.style.setProperty('--canvas', theme.bg);
+      root.style.setProperty('--surface-pane', theme.surface);
+      root.style.setProperty('--surface-elevated', theme.surface2);
+      root.style.setProperty('--surface-rail', rgbaFromHex(theme.surface, scheme === 'light' ? 0.92 : 0.88));
+      root.style.setProperty('--ink-primary', theme.text);
+      root.style.setProperty('--ink-secondary', theme.muted);
+      root.style.setProperty('--accent', theme.accent);
+      root.style.setProperty('--accent-hover', theme.accentHover);
+      root.style.setProperty('--accent-ink', theme.accentInk);
+      root.style.setProperty('--accent-text', theme.accentText);
+      root.style.setProperty('--accent-soft', theme.accentSoft);
+      root.style.setProperty('--accent-glow', theme.accentGlow);
+      root.style.setProperty('--status-done', theme.statusUnread);
+      root.style.setProperty('--status-unread', theme.statusUnread || '#4ade80');
+      root.style.setProperty('--status-caught-up', theme.statusCaughtUp || '#ef4444');
+      root.style.setProperty(
+        '--pane-backdrop-fade',
+        `linear-gradient(180deg, ${rgbaFromHex(theme.surface, 0.28)} 0%, ${rgbaFromHex(theme.surface, 0.9)} 65%, ${theme.surface} 100%)`
+      );
 
-    const svgDesktop = renderMascotSvg({ ...s, activeMedia: media }, 40, undefined, media);
-    const svgMobile = renderMascotSvg({ ...s, activeMedia: media }, 34, undefined, media);
-    if (dom.mascotBtn) dom.mascotBtn.innerHTML = svgDesktop;
-    if (dom.mobileMascotBtn) dom.mobileMascotBtn.innerHTML = svgMobile;
+      const svgDesktop = renderMascotSvg({ ...s, activeMedia: media }, 40, undefined, media);
+      const svgMobile = renderMascotSvg({ ...s, activeMedia: media }, 34, undefined, media);
+      if (dom.mascotBtn) dom.mascotBtn.innerHTML = svgDesktop;
+      if (dom.mobileMascotBtn) dom.mobileMascotBtn.innerHTML = svgMobile;
 
-    if (dom.favicon) {
-      dom.favicon.href = renderMascotSvgDataUrl({ ...s, activeMedia: media }, undefined, media);
-    }
-
-    if (dom.themeIconSvg) {
-      dom.themeIconSvg.innerHTML =
-        scheme === 'light'
-          ? '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'
-          : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>';
-    }
-
-    document.querySelectorAll('[data-set-media]').forEach((btn) => {
-      const active = btn.dataset.setMedia === media;
-      btn.classList.toggle('active', active);
-      if (btn.getAttribute('role') === 'radio') {
-        btn.setAttribute('aria-checked', active ? 'true' : 'false');
+      if (dom.favicon) {
+        dom.favicon.href = renderMascotSvgDataUrl({ ...s, activeMedia: media }, undefined, media);
       }
-    });
 
-    sendRuntimeMessage({ type: 'SYNC_ACTION_ICON' });
+      if (dom.themeIconSvg) {
+        dom.themeIconSvg.innerHTML =
+          scheme === 'light'
+            ? '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'
+            : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>';
+      }
+
+      document.querySelectorAll('[data-set-media]').forEach((btn) => {
+        const active = btn.dataset.setMedia === media;
+        btn.classList.toggle('active', active);
+        if (btn.getAttribute('role') === 'radio') {
+          btn.setAttribute('aria-checked', active ? 'true' : 'false');
+        }
+      });
+
+      sendRuntimeMessage({ type: 'SYNC_ACTION_ICON' });
+    };
+
+    if (animate) {
+      this.runThemeChangeTransition(originEl, applyTokens);
+    } else {
+      applyTokens();
+    }
   },
 
   syncAlertsBadge() {
@@ -383,6 +456,8 @@ const app = {
     }
 
     hydrateSmartCovers(dom.canvasScroll, state.settings.animatedCovers || 'static');
+    state.animateStagger = false;
+    state.favBurstKey = null;
     this.syncHash();
   },
 
@@ -427,9 +502,13 @@ const app = {
       dom.snackbar.appendChild(btn);
     }
 
-    dom.snackbar.classList.remove('hidden');
+    dom.snackbar.style.setProperty('--snackbar-ms', `${durationMs}ms`);
+    dom.snackbar.classList.remove('hidden', 'snackbar-enter');
+    void dom.snackbar.offsetWidth;
+    dom.snackbar.classList.add('snackbar-enter');
     state.snackbarTimer = setTimeout(() => {
       dom.snackbar.classList.add('hidden');
+      dom.snackbar.classList.remove('snackbar-enter');
       state.undoCallback = null;
     }, durationMs);
   },
@@ -472,7 +551,7 @@ const app = {
     this.renderAll();
   },
 
-  async setMedia(nextMedia) {
+  async setMedia(nextMedia, originEl = null) {
     const m = normalizeMedia(nextMedia);
     if (state.media === m) return;
     const prevTheme = getMediaTheme(state.settings, state.media);
@@ -482,8 +561,20 @@ const app = {
     state.paneOpen = false;
     state.paneExpanded = false;
     state.settings = await saveSettings({ activeMedia: m });
-    this.applyThemeAndBrand({ animate: shouldAnimate });
-    this.renderAll();
+
+    const commitSwitch = () => {
+      state.animateStagger = this.getMotionLevel() === 'full';
+      this.applyThemeAndBrand({ animate: false });
+      this.renderAll();
+    };
+
+    if (shouldAnimate) {
+      const anchor = originEl || document.getElementById(`switch-${m}`) || document.getElementById('rail-media-switch');
+      this.runThemeChangeTransition(anchor, commitSwitch);
+    } else {
+      commitSwitch();
+    }
+    this.animateMascotHop();
 
     if (state.view === 'explore') {
       loadExploreData(this);
@@ -492,6 +583,7 @@ const app = {
 
   async setView(nextView) {
     state.view = nextView;
+    state.animateStagger = this.getMotionLevel() === 'full';
     if (nextView === 'explore') {
       state.omnibarScope = 'sources';
     } else if (nextView === 'library') {
@@ -505,11 +597,25 @@ const app = {
 
   async openDetail(entryKey, { previewSources = null, forceRefresh = false } = {}) {
     const media = state.media;
+    const wasClosed = !state.paneOpen;
     state.paneOpen = true;
     if (entryKey) {
       state.selectedKey[media] = entryKey;
     }
     this.renderMainOnly();
+    if (wasClosed && this.getMotionLevel() !== 'off') {
+      const pane = document.getElementById('detail-pane');
+      if (pane) {
+        if (state.paneEnterTimer) clearTimeout(state.paneEnterTimer);
+        pane.classList.remove('pane-entering');
+        void pane.offsetWidth;
+        pane.classList.add('pane-entering');
+        state.paneEnterTimer = setTimeout(() => {
+          pane.classList.remove('pane-entering');
+          state.paneEnterTimer = null;
+        }, 320);
+      }
+    }
     await loadDetailIntoPane(this, { media, entryKey, previewSources, forceRefresh });
   },
 
@@ -768,7 +874,7 @@ document.addEventListener('click', async (e) => {
 
   const setMediaBtn = target.closest('[data-set-media]');
   if (setMediaBtn) {
-    await app.setMedia(setMediaBtn.dataset.setMedia);
+    await app.setMedia(setMediaBtn.dataset.setMedia, setMediaBtn);
     return;
   }
 
@@ -789,10 +895,11 @@ document.addEventListener('click', async (e) => {
   }
 
   if (target.closest('#btn-quick-theme')) {
+    const btn = target.closest('#btn-quick-theme');
     const curTheme = getMediaTheme(state.settings, state.media);
     const nextScheme = curTheme.colorScheme === 'light' ? 'dark' : 'light';
     state.settings = await saveMediaTheme(state.media, { colorScheme: nextScheme });
-    app.applyThemeAndBrand({ animate: true });
+    app.applyThemeAndBrand({ animate: true, originEl: btn });
     if (state.view === 'settings') {
       app.renderMainOnly();
     }
@@ -815,6 +922,14 @@ document.addEventListener('click', async (e) => {
       state.view = 'library';
       app.renderMainOnly();
     }
+    return;
+  }
+
+  const motionBtn = target.closest('button[data-motion-level]');
+  if (motionBtn) {
+    state.settings = await saveSettings({ motionLevel: motionBtn.dataset.motionLevel });
+    app.applyThemeAndBrand({ animate: false });
+    app.renderMainOnly();
     return;
   }
 
@@ -874,7 +989,11 @@ document.addEventListener('click', async (e) => {
     const key = toggleFavBtn.dataset.toggleFav;
     const entry = state.libraries[state.media]?.[key];
     if (entry) {
-      await updateLibraryEntryMeta(state.media, key, { favorite: !entry.favorite });
+      const nextFav = !entry.favorite;
+      if (nextFav && app.getMotionLevel() !== 'off') {
+        state.favBurstKey = key;
+      }
+      await updateLibraryEntryMeta(state.media, key, { favorite: nextFav });
       await app.refreshLibraries(state.media);
       app.renderAll();
     }
@@ -1174,6 +1293,7 @@ document.addEventListener('click', async (e) => {
   const pickMascotBtn = target.closest('[data-pick-mascot]');
   if (pickMascotBtn) {
     await syncMascotSettingsAndIcon(app, { mascot: pickMascotBtn.dataset.pickMascot });
+    app.animateMascotHop();
     return;
   }
 

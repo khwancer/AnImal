@@ -17,6 +17,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   }),
   font: 'modern',
   density: 'M',
+  motionLevel: 'full',
   animatedCovers: 'static',
   alertsEnabled: true,
   checkIntervalMinutes: 60,
@@ -44,6 +45,7 @@ const SHARED_SETTING_KEYS = [
   'mediaThemes',
   'font',
   'density',
+  'motionLevel',
   'animatedCovers',
   'alertsEnabled',
   'checkIntervalMinutes',
@@ -459,6 +461,9 @@ function normalizeLegacySettings(raw = {}) {
     mapped.density = 'L';
   }
 
+  if (['full', 'subtle', 'off'].includes(raw.motionLevel)) {
+    mapped.motionLevel = raw.motionLevel;
+  }
   if (['static', 'hover', 'always'].includes(raw.animatedCovers)) {
     mapped.animatedCovers = raw.animatedCovers;
   }

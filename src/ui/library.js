@@ -255,10 +255,13 @@ export function renderLibraryView(state, container) {
   const selectedKey = state.paneOpen ? state.selectedKey[media] : null;
 
   const cardsHtml = filtered
-    .map((entry) => {
+    .map((entry, idx) => {
       const stats = getEntryProgressStats(entry);
       const isSelected = selectedKey === entry.key;
       const sourceLabel = getSourceSummaryLabel(media, entry);
+      const staggerAttr = state.animateStagger && idx < 12 ? ` style="--stagger-i:${idx}"` : '';
+      const staggerClass = state.animateStagger && idx < 12 ? 'stagger-enter' : '';
+      const favBurstClass = state.favBurstKey === entry.key ? 'fav-burst' : '';
 
       let badgeHtml = '';
       if (entry.externalOnly) {
@@ -313,7 +316,7 @@ export function renderLibraryView(state, container) {
       }
 
       return `
-        <article class="poster-item media-card ${ringClass} ${isSelected ? 'selected' : ''}" data-entry-key="${escapeHtml(entry.key)}">
+        <article class="poster-item media-card ${ringClass} ${staggerClass} ${isSelected ? 'selected' : ''}" data-entry-key="${escapeHtml(entry.key)}"${staggerAttr}>
           <div class="poster-frame">
             <button
               class="poster-open-btn"
@@ -325,7 +328,7 @@ export function renderLibraryView(state, container) {
             </button>
             ${badgeHtml}
             <button
-              class="poster-fav-btn ${entry.favorite ? 'is-fav' : ''}"
+              class="poster-fav-btn ${entry.favorite ? 'is-fav' : ''} ${favBurstClass}"
               type="button"
               data-toggle-fav="${escapeHtml(entry.key)}"
               title="${entry.favorite ? 'Quitar de favoritos' : 'Añadir a favoritos'}"

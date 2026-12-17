@@ -268,8 +268,11 @@ export function renderExploreView(state, container) {
           })
           .join('');
 
+        const staggerAttr = state.animateStagger && cardIdx < 12 ? ` style="--stagger-i:${cardIdx}"` : '';
+        const staggerClass = state.animateStagger && cardIdx < 12 ? 'stagger-enter' : '';
+
         return `
-          <article class="recent-ep-item" data-recent-card="${cardIdx}">
+          <article class="recent-ep-item ${staggerClass}" data-recent-card="${cardIdx}"${staggerAttr}>
             <div class="recent-thumb-wrap">
               ${renderSmartCoverHtml({ url: activeEp.cover || card.cover, title: card.title, persist: false })}
               <span class="recent-ep-badge tabular">Ep. ${escapeHtml(epNumLabel)}</span>
