@@ -6,9 +6,18 @@
       "type": "modifyHeaders",
       "requestHeaders": [
         {
+          "header": "Origin",
+          "operation": "remove"
+        },
+        {
           "header": "Referer",
           "operation": "set",
           "value": "https://mangadex.org/"
+        },
+        {
+          "header": "User-Agent",
+          "operation": "set",
+          "value": "AnImal/1.0"
         }
       ]
     },
@@ -24,9 +33,18 @@
       "type": "modifyHeaders",
       "requestHeaders": [
         {
+          "header": "Origin",
+          "operation": "remove"
+        },
+        {
           "header": "Referer",
           "operation": "set",
           "value": "https://mangadex.org/"
+        },
+        {
+          "header": "User-Agent",
+          "operation": "set",
+          "value": "AnImal/1.0"
         }
       ]
     },

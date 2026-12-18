@@ -434,29 +434,52 @@ function applyImageInfo(img, url, info) {
   img.removeAttribute('data-cover-broken');
 }
 
+function bindDirectImgState(img) {
+  if (!img || !img.isConnected) return;
+  if (img.dataset.coverBound === '1') {
+    if (img.complete) {
+      img.removeAttribute('data-cover-loading');
+      if (img.naturalWidth > 0) {
+        img.removeAttribute('data-cover-broken');
+      } else {
+        img.dataset.coverBroken = '1';
+      }
+    }
+    return;
+  }
+  img.dataset.coverBound = '1';
+
+  const onLoad = () => {
+    if (!img.isConnected) return;
+    img.removeAttribute('data-cover-loading');
+    img.removeAttribute('data-cover-broken');
+  };
+  const onError = () => {
+    if (!img.isConnected) return;
+    img.removeAttribute('data-cover-loading');
+    img.dataset.coverBroken = '1';
+  };
+
+  if (img.complete) {
+    if (img.naturalWidth > 0) {
+      onLoad();
+    } else {
+      onError();
+    }
+    return;
+  }
+
+  img.addEventListener('load', onLoad, { once: true });
+  img.addEventListener('error', onError, { once: true });
+}
+
 function applyDirectFallback(img, url) {
   if (!img.isConnected) return;
   if (!img.getAttribute('src')) {
-    img.addEventListener(
-      'load',
-      () => {
-        img.removeAttribute('data-cover-loading');
-        img.removeAttribute('data-cover-broken');
-      },
-      { once: true }
-    );
-    img.addEventListener(
-      'error',
-      () => {
-        img.removeAttribute('data-cover-loading');
-        img.dataset.coverBroken = '1';
-      },
-      { once: true }
-    );
+    img.dataset.coverBound = '0';
     img.src = url;
-  } else {
-    img.removeAttribute('data-cover-loading');
   }
+  bindDirectImgState(img);
 }
 
 export function hydrateSmartCovers(rootEl, mode = 'static') {
@@ -491,6 +514,10 @@ export function hydrateSmartCovers(rootEl, mode = 'static') {
     if (!url) return;
     const persist = img.dataset.coverPersist === '1';
 
+    if (img.getAttribute('src')) {
+      bindDirectImgState(img);
+    }
+
     const mem = memCache.get(url);
     if (mem?.staticUrl) {
       applyImageInfo(img, url, mem);
@@ -501,7 +528,7 @@ export function hydrateSmartCovers(rootEl, mode = 'static') {
       if (!img.isConnected) return;
       if (info?.staticUrl) {
         applyImageInfo(img, url, info);
-      } else if (persist) {
+      } else {
         applyDirectFallback(img, url);
       }
     });
