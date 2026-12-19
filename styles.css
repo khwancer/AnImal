@@ -2024,30 +2024,33 @@ html[data-media="anime"] .media-switch::before {
 
 .reader-scroll {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: 68px 16px 74px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 0;
 }
 
 .reader-page-wrap {
+  flex: 0 0 auto;
   width: min(100%, var(--reader-width, 860px));
   display: flex;
   flex-direction: column;
   align-items: center;
   background: #101218;
-  border-radius: 4px;
-  overflow: hidden;
-  min-height: 220px;
+  overflow: visible;
   position: relative;
 }
 
 .reader-page-img {
+  flex: 0 0 auto;
   width: 100%;
   height: auto;
+  max-height: none;
   display: block;
+  user-select: none;
 }
 
 .reader-page-img.single-clickable {
@@ -2066,6 +2069,7 @@ html[data-media="anime"] .media-switch::before {
 }
 
 .reader-chapter-footer {
+  flex: 0 0 auto;
   width: min(100%, var(--reader-width, 860px));
   margin-top: 18px;
   padding: 16px;
@@ -2097,6 +2101,7 @@ html[data-media="anime"] .media-switch::before {
 
 .player-stage-wrap {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: 68px 24px 32px;
   display: flex;
@@ -2110,6 +2115,7 @@ html[data-media="anime"] .media-switch::before {
 }
 
 .player-video-box {
+  flex: 0 0 auto;
   width: min(100%, 1060px);
   aspect-ratio: 16 / 9;
   border-radius: 14px;
@@ -2134,6 +2140,7 @@ html[data-media="anime"] .media-switch::before {
 }
 
 .player-tray {
+  flex: 0 0 auto;
   width: min(100%, 1060px);
   display: flex;
   flex-direction: column;
