@@ -356,3 +356,76 @@ export function renderLibraryView(state, container) {
 
   container.innerHTML = `<div class="poster-grid" data-density="${escapeHtml(density)}">${cardsHtml}</div>`;
 }
+
+export function capturePosterRects(container) {
+  const rects = new Map();
+  if (!container?.querySelector('.poster-grid')) return rects;
+  for (const el of container.querySelectorAll('.poster-item[data-entry-key]')) {
+    const key = el.dataset.entryKey;
+    if (key) rects.set(key, el.getBoundingClientRect());
+  }
+  return rects;
+}
+
+export function animatePosterFlip(container, prevRects, { duration = 360 } = {}) {
+  if (!container || !prevRects || prevRects.size === 0) return;
+  for (const el of container.querySelectorAll('.poster-item[data-entry-key]')) {
+    if (el.classList.contains('stagger-enter')) continue;
+    const prev = prevRects.get(el.dataset.entryKey);
+    if (!prev) continue;
+    const next = el.getBoundingClientRect();
+    if (next.width <= 0 || next.height <= 0) continue;
+    const dx = prev.left - next.left;
+    const dy = prev.top - next.top;
+    const sx = prev.width / next.width;
+    const sy = prev.height / next.height;
+    if (
+      Math.abs(dx) <= 0.5 &&
+      Math.abs(dy) <= 0.5 &&
+      Math.abs(sx - 1) <= 0.02 &&
+      Math.abs(sy - 1) <= 0.02
+    ) {
+      continue;
+    }
+    el.style.transformOrigin = 'top left';
+    el.animate(
+      [
+        { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` },
+        { transform: 'translate(0px, 0px) scale(1, 1)' }
+      ],
+      { duration, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
+    );
+  }
+}
+
+export function spawnExitingPosterGhost(cardEl) {
+  if (!cardEl || typeof cardEl.animate !== 'function') return;
+  const r = cardEl.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return;
+  const ghost = cardEl.cloneNode(true);
+  ghost.removeAttribute('data-entry-key');
+  ghost.style.position = 'fixed';
+  ghost.style.left = `${r.left}px`;
+  ghost.style.top = `${r.top}px`;
+  ghost.style.width = `${r.width}px`;
+  ghost.style.height = `${r.height}px`;
+  ghost.style.margin = '0';
+  ghost.style.pointerEvents = 'none';
+  ghost.style.zIndex = '16';
+  ghost.style.transformOrigin = 'center center';
+  const host = document.getElementById('hub-shell') || document.body;
+  host.appendChild(ghost);
+  const removeGhost = () => {
+    if (ghost.isConnected) ghost.remove();
+  };
+  const anim = ghost.animate(
+    [
+      { opacity: 1, transform: 'scale(1)' },
+      { opacity: 0, transform: 'scale(0.84)' }
+    ],
+    { duration: 240, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }
+  );
+  anim.addEventListener('finish', removeGhost, { once: true });
+  anim.addEventListener('cancel', removeGhost, { once: true });
+  setTimeout(removeGhost, 320);
+}

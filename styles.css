@@ -1323,7 +1323,11 @@ html[data-media="anime"] .media-switch::before {
 }
 
 .detail-pane {
-  position: relative;
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 444px;
   height: 100vh;
   background: var(--surface-pane);
   border-left: 1px solid var(--hairline);
@@ -1332,12 +1336,35 @@ html[data-media="anime"] .media-switch::before {
   flex-direction: column;
   overflow: hidden;
   z-index: 18;
+  transform: translateX(0);
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    transform 320ms var(--ease-out-expo),
+    opacity 220ms ease,
+    visibility 0s linear 0s,
+    box-shadow 260ms ease,
+    border-left-color 220ms ease;
+}
+
+.hub-shell.pane-expanded .detail-pane {
+  width: calc(100vw - 76px);
 }
 
 .hub-shell.pane-closed .detail-pane {
-  border-left: none;
-  box-shadow: none;
+  transform: translateX(100%);
+  opacity: 0;
+  visibility: hidden;
   pointer-events: none;
+  box-shadow: none;
+  border-left-color: transparent;
+  transition:
+    transform 280ms var(--ease-out-expo),
+    opacity 200ms ease,
+    visibility 0s linear 280ms,
+    box-shadow 200ms ease,
+    border-left-color 200ms ease;
 }
 
 .pane-scroll {
@@ -2683,11 +2710,7 @@ dialog.modal::backdrop {
     grid-template-columns: 76px minmax(0, 1fr) 0px;
   }
 
-  .hub-shell:not(.pane-closed) .detail-pane {
-    position: fixed;
-    top: 0;
-    right: 0;
-    bottom: 0;
+  .detail-pane {
     width: min(440px, calc(100vw - 76px));
   }
 
@@ -2790,9 +2813,11 @@ dialog.modal::backdrop {
     padding: 4px 14px 24px;
   }
 
-  .hub-shell:not(.pane-closed) .detail-pane {
+  .detail-pane,
+  .hub-shell.pane-expanded .detail-pane {
     width: 100vw;
     bottom: 58px;
+    height: auto;
   }
 
   .import-scope-grid,
@@ -2968,21 +2993,6 @@ html.theme-transitioning .mascot-card-btn {
 
 .poster-fav-btn.fav-burst {
   animation: favPop 360ms var(--ease-spring);
-}
-
-@keyframes paneSlideIn {
-  0% {
-    opacity: 0;
-    transform: translateX(26px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-.detail-pane.pane-entering {
-  animation: paneSlideIn 280ms var(--ease-out-expo) both;
 }
 
 @keyframes checkPop {

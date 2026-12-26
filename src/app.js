@@ -31,9 +31,12 @@ import { hydrateSmartCovers, preloadCoverCache } from './covers.js';
 import { checkForNewReleases } from './checker.js';
 import { debounce, parseChapterNumber } from './ui/utils.js';
 import {
+  animatePosterFlip,
+  capturePosterRects,
   getFilteredLibrary,
   renderLibraryFilterStrip,
-  renderLibraryView
+  renderLibraryView,
+  spawnExitingPosterGhost
 } from './ui/library.js';
 import {
   buildUnifiedUnits,
@@ -158,7 +161,7 @@ const state = {
   mascotModalMedia: 'manga',
   themeTransitionTimer: null,
   mascotHopTimer: null,
-  paneEnterTimer: null,
+  paneClearTimer: null,
   animateStagger: false,
   favBurstKey: null,
   stage: null,
@@ -185,6 +188,7 @@ const dom = {
   btnRefreshLabel: document.getElementById('btn-refresh-label'),
   filterStrip: document.getElementById('filter-strip'),
   canvasScroll: document.getElementById('canvas-scroll'),
+  detailPane: document.getElementById('detail-pane'),
   paneScroll: document.getElementById('pane-scroll'),
   alertsBadge: document.getElementById('alerts-badge'),
   themeIconSvg: document.getElementById('theme-icon-svg'),
@@ -383,6 +387,29 @@ const app = {
     if (!dom.shell) return;
     dom.shell.classList.toggle('pane-closed', !state.paneOpen);
     dom.shell.classList.toggle('pane-expanded', Boolean(state.paneOpen && state.paneExpanded));
+    if (dom.detailPane) dom.detailPane.inert = !state.paneOpen;
+  },
+
+  cancelPaneClear() {
+    if (state.paneClearTimer) {
+      clearTimeout(state.paneClearTimer);
+      state.paneClearTimer = null;
+    }
+  },
+
+  schedulePaneClear() {
+    this.cancelPaneClear();
+    if (this.getMotionLevel() === 'off') {
+      dom.paneScroll.innerHTML = '';
+      return;
+    }
+    if (!dom.paneScroll.innerHTML) return;
+    state.paneClearTimer = setTimeout(() => {
+      state.paneClearTimer = null;
+      if (!state.paneOpen) {
+        dom.paneScroll.innerHTML = '';
+      }
+    }, 300);
   },
 
   syncHeaderChrome() {
@@ -438,6 +465,14 @@ const app = {
   },
 
   renderMainOnly() {
+    const shouldFlip =
+      state.view === 'library' &&
+      !state.animateStagger &&
+      this.getMotionLevel() !== 'off' &&
+      dom.canvasScroll?.dataset.gridMedia === state.media &&
+      Boolean(dom.canvasScroll.querySelector('.poster-grid .poster-item[data-entry-key]'));
+    const prevRects = shouldFlip ? capturePosterRects(dom.canvasScroll) : null;
+
     this.syncHeaderChrome();
     this.syncShellPaneClasses();
 
@@ -455,7 +490,13 @@ const app = {
       renderSettingsView(state, dom.canvasScroll);
     }
 
+    if (dom.canvasScroll) {
+      dom.canvasScroll.dataset.gridMedia = state.view === 'library' ? state.media : '';
+    }
     hydrateSmartCovers(dom.canvasScroll, state.settings.animatedCovers || 'static');
+    if (prevRects && prevRects.size > 0) {
+      animatePosterFlip(dom.canvasScroll, prevRects);
+    }
     state.animateStagger = false;
     state.favBurstKey = null;
     this.syncHash();
@@ -464,9 +505,13 @@ const app = {
   renderDetailOnly() {
     this.syncShellPaneClasses();
     if (!state.paneOpen) {
-      dom.paneScroll.innerHTML = '';
+      if (this.getMotionLevel() === 'off') {
+        this.cancelPaneClear();
+        dom.paneScroll.innerHTML = '';
+      }
       return;
     }
+    this.cancelPaneClear();
     renderDetailPane(state, dom.paneScroll);
     hydrateSmartCovers(dom.paneScroll, state.settings.animatedCovers || 'static');
     this.syncHash();
@@ -560,6 +605,7 @@ const app = {
     state.media = m;
     state.paneOpen = false;
     state.paneExpanded = false;
+    this.schedulePaneClear();
     state.settings = await saveSettings({ activeMedia: m });
 
     const commitSwitch = () => {
@@ -597,31 +643,19 @@ const app = {
 
   async openDetail(entryKey, { previewSources = null, forceRefresh = false } = {}) {
     const media = state.media;
-    const wasClosed = !state.paneOpen;
+    this.cancelPaneClear();
     state.paneOpen = true;
     if (entryKey) {
       state.selectedKey[media] = entryKey;
     }
     this.renderMainOnly();
-    if (wasClosed && this.getMotionLevel() !== 'off') {
-      const pane = document.getElementById('detail-pane');
-      if (pane) {
-        if (state.paneEnterTimer) clearTimeout(state.paneEnterTimer);
-        pane.classList.remove('pane-entering');
-        void pane.offsetWidth;
-        pane.classList.add('pane-entering');
-        state.paneEnterTimer = setTimeout(() => {
-          pane.classList.remove('pane-entering');
-          state.paneEnterTimer = null;
-        }, 320);
-      }
-    }
     await loadDetailIntoPane(this, { media, entryKey, previewSources, forceRefresh });
   },
 
   closePane() {
     state.paneOpen = false;
     state.paneExpanded = false;
+    this.schedulePaneClear();
     this.renderAll();
   },
 
@@ -846,8 +880,43 @@ const debouncedLibrarySearch = debounce(() => {
   }
 }, 140);
 
+let backdropPressDialog = null;
+
+function isOutsideDialogRect(dialog, clientX, clientY) {
+  const r = dialog.getBoundingClientRect();
+  return clientX < r.left || clientX > r.right || clientY < r.top || clientY > r.bottom;
+}
+
+document.addEventListener('pointerdown', (e) => {
+  const target = e.target;
+  backdropPressDialog =
+    target instanceof HTMLDialogElement &&
+    target.matches('dialog.modal[open]') &&
+    isOutsideDialogRect(target, e.clientX, e.clientY)
+      ? target
+      : null;
+});
+
+document.addEventListener('pointercancel', () => {
+  backdropPressDialog = null;
+});
+
 document.addEventListener('click', async (e) => {
   const target = e.target;
+  if (
+    backdropPressDialog &&
+    target === backdropPressDialog &&
+    target instanceof HTMLDialogElement &&
+    target.matches('dialog.modal[open]') &&
+    e.detail !== 0 &&
+    isOutsideDialogRect(target, e.clientX, e.clientY)
+  ) {
+    const dialogId = target.id;
+    backdropPressDialog = null;
+    closeDialogById(dialogId);
+    return;
+  }
+  backdropPressDialog = null;
   if (!(target instanceof Element)) return;
 
   if (state.stage && target.closest('#stage-overlay')) {
@@ -1157,6 +1226,12 @@ document.addEventListener('click', async (e) => {
     const media = state.detail.media || state.media;
     const snapshot = state.libraries[media]?.[key];
     if (!snapshot) return;
+    if (app.getMotionLevel() !== 'off') {
+      const removedEl = dom.canvasScroll?.querySelector(
+        `.poster-item[data-entry-key="${CSS.escape(key)}"]`
+      );
+      if (removedEl) spawnExitingPosterGhost(removedEl);
+    }
     await removeLibraryItem(media, key);
     await app.refreshLibraries(media);
     app.closePane();
