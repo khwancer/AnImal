@@ -1,0 +1,217 @@
+{
+  "schemaVersion": 1,
+  "id": "tvanime",
+  "name": "TVAnime",
+  "shortName": "TVA",
+  "media": "anime",
+  "version": "1.0.0",
+  "badgeColor": "#38bdf8",
+  "homeUrl": "https://tvanime.tv/",
+  "baseUrl": "https://tvanime.tv",
+  "priority": 12,
+  "trackerHosts": ["tvanime.tv"],
+  "checker": {
+    "concurrency": 3,
+    "pacingMs": 120,
+    "timeoutMs": 8500
+  },
+  "domains": [
+    "https://tvanime.tv/*",
+    "https://*.tvanime.tv/*",
+    "https://cdn.animeav1.com/*",
+    "https://player.zilla-networks.com/*"
+  ],
+  "dnrRules": [
+    {
+      "requestDomains": ["cdn.animeav1.com", "player.zilla-networks.com"],
+      "resourceTypes": ["image", "sub_frame", "xmlhttprequest", "media"],
+      "requestHeaders": [
+        { "header": "Referer", "operation": "set", "value": "https://tvanime.tv/" }
+      ]
+    },
+    {
+      "requestDomains": ["player.zilla-networks.com"],
+      "resourceTypes": ["sub_frame"],
+      "responseHeaders": [
+        { "header": "X-Frame-Options", "operation": "remove" },
+        { "header": "Frame-Options", "operation": "remove" }
+      ]
+    }
+  ],
+  "operations": {
+    "search": {
+      "kind": "html",
+      "url": "https://tvanime.tv/directorio?q={queryEncoded}",
+      "emptyUrl": "https://tvanime.tv/directorio",
+      "list": {
+        "matchAll": "<a\\b([^>]*class\\s*=\\s*[\"'][^\"']*anime-card-image[^\"']*[\"'][^>]*)>([\\s\\S]*?)</a>",
+        "attrsGroup": 1,
+        "chunkGroup": 2,
+        "uniqueBy": "id",
+        "requiredField": "id",
+        "fields": {
+          "id": {
+            "source": "attrs",
+            "attr": "href",
+            "transforms": [
+              { "op": "replace", "pattern": "^https?://(?:www\\.)?tvanime\\.tv", "to": "" },
+              { "op": "replace", "pattern": "^/?anime/", "to": "" },
+              { "op": "split", "by": "/episodio/", "index": 0 },
+              "stripSlashes",
+              { "op": "split", "regex": "[?#]", "index": 0 }
+            ]
+          },
+          "title": {
+            "pattern": "<img\\b[^>]*alt\\s*=\\s*[\"']([^\"']+)[\"']",
+            "transforms": ["decodeEntities", "trim"]
+          },
+          "cover": {
+            "pattern": "<img\\b[^>]*src\\s*=\\s*[\"']([^\"']+)[\"']",
+            "transforms": ["decodeEntities"]
+          },
+          "status": {
+            "pattern": "<span[^>]*class=\"[^\"]*anime-card-type[^\"]*\"[^>]*>([\\s\\S]*?)</span>",
+            "transforms": ["stripTags"]
+          },
+          "url": {
+            "source": "attrs",
+            "attr": "href",
+            "transforms": ["resolveUrl"]
+          }
+        }
+      }
+    },
+    "recent": {
+      "kind": "html",
+      "url": "https://tvanime.tv/",
+      "list": {
+        "matchAll": "<a\\b([^>]*href\\s*=\\s*[\"']https?://tvanime\\.tv/anime/([^/\"']+)/episodio/([^\"'?#]+)[\"'][^>]*)>([\\s\\S]*?)</a>",
+        "attrsGroup": 1,
+        "chunkGroup": 4,
+        "requireOn": "attrs",
+        "requirePattern": "home-episode-card",
+        "uniqueBy": "url",
+        "requiredField": "animeId",
+        "fields": {
+          "animeId": { "group": 2, "transforms": ["decodeEntities", "trim"] },
+          "episodeId": { "group": 3, "transforms": ["decodeEntities", "trim"] },
+          "episodeNumber": {
+            "coalesce": [
+              { "group": 3, "transforms": [{ "op": "match", "pattern": "(\\d+(?:\\.\\d+)?)" }, "parseFloat"] },
+              { "pattern": "Episodio\\s+(\\d+(?:\\.\\d+)?)", "transforms": ["parseFloat"] }
+            ]
+          },
+          "title": {
+            "coalesce": [
+              { "pattern": "<strong[^>]*class=\"[^\"]*home-episode-anime[^\"]*\"[^>]*>([\\s\\S]*?)</strong>", "transforms": ["stripTags"] },
+              { "source": "attrs", "attr": "aria-label", "transforms": [{ "op": "replace", "pattern": "\\s*-\\s*Episodio\\s+[\\d.]+\\s*$", "to": "" }, "trim"] }
+            ]
+          },
+          "cover": { "pattern": "<img[^>]+src\\s*=\\s*[\"']([^\"']+)[\"']", "transforms": ["decodeEntities"] },
+          "animeCover": {
+            "coalesce": [
+              {
+                "pattern": "<img[^>]+src\\s*=\\s*[\"'][^\"']*/screenshots/(\\d+)/",
+                "transforms": [{ "op": "template", "template": "https://cdn.animeav1.com/covers/{value}.jpg" }]
+              },
+              { "pattern": "<img[^>]+src\\s*=\\s*[\"']([^\"']+)[\"']", "transforms": ["decodeEntities"] }
+            ]
+          },
+          "url": { "source": "attrs", "attr": "href", "transforms": ["resolveUrl"] },
+          "animeUrl": { "group": 2, "transforms": [{ "op": "template", "template": "https://tvanime.tv/anime/{value}" }] }
+        }
+      }
+    },
+    "detail": {
+      "kind": "html",
+      "url": "https://tvanime.tv/anime/{idEncoded}",
+      "normalizeId": [
+        { "op": "replace", "pattern": "^https?://(?:www\\.)?tvanime\\.tv", "to": "" },
+        { "op": "replace", "pattern": "^/?anime/", "to": "" },
+        { "op": "split", "by": "/episodio/", "index": 0 },
+        "stripSlashes",
+        { "op": "split", "regex": "[?#]", "index": 0 }
+      ],
+      "fields": {
+        "title": {
+          "coalesce": [
+            { "pattern": "<h1[^>]*class=\"[^\"]*anime-title[^\"]*\"[^>]*>([\\s\\S]*?)</h1>", "transforms": ["stripTags"] },
+            { "meta": "og:title" }
+          ]
+        },
+        "jpTitle": { "pattern": "<div[^>]*class=\"[^\"]*anime-title-japanese[^\"]*\"[^>]*>([\\s\\S]*?)</div>", "transforms": ["stripTags"] },
+        "description": { "meta": "og:description", "default": "Sin sinopsis disponible." },
+        "cover": {
+          "coalesce": [
+            { "pattern": "<img[^>]+src\\s*=\\s*[\"'](https://cdn\\.animeav1\\.com/covers/[^\"']+)[\"']", "transforms": ["decodeEntities"] },
+            { "pattern": "<img[^>]+src\\s*=\\s*[\"'](https://cdn\\.animeav1\\.com/backdrops/[^\"']+)[\"']", "transforms": ["decodeEntities"] }
+          ]
+        },
+        "status": { "pattern": "<div[^>]*class=\"[^\"]*anime-status[^\"]*\"[^>]*>([\\s\\S]*?)</div>", "transforms": ["stripTags"] },
+        "tags": {
+          "pattern": "<a[^>]+href\\s*=\\s*[\"']https?://tvanime\\.tv/genero/[^\"']+[\"'][^>]*>([\\s\\S]*?)</a>",
+          "all": true,
+          "unique": true,
+          "transforms": ["stripTags"]
+        }
+      },
+      "episodes": {
+        "list": {
+          "matchAll": "<a\\b([^>]*href\\s*=\\s*[\"']https?://tvanime\\.tv/anime/[^/\"']+/episodio/([^\"'?#]+)[\"'][^>]*)>([\\s\\S]*?)</a>",
+          "attrsGroup": 1,
+          "chunkGroup": 3,
+          "uniqueBy": "id",
+          "requiredField": "id",
+          "fields": {
+            "id": { "group": 2, "transforms": ["decodeEntities", "trim"] },
+            "number": {
+              "coalesce": [
+                { "group": 2, "transforms": [{ "op": "match", "pattern": "(\\d+(?:\\.\\d+)?)" }, "parseFloat"] },
+                { "pattern": "Episodio\\s+(\\d+(?:\\.\\d+)?)", "transforms": ["parseFloat"] }
+              ]
+            },
+            "cover": { "pattern": "<img[^>]+src\\s*=\\s*[\"']([^\"']+)[\"']", "transforms": ["decodeEntities"] },
+            "url": { "source": "attrs", "attr": "href", "transforms": ["resolveUrl"] }
+          }
+        },
+        "pagination": {
+          "selectPattern": "<select[^>]*data-episode-range[^>]*>([\\s\\S]*?)</select>",
+          "optionPattern": "<option[^>]+value\\s*=\\s*[\"'](\\d+)[\"']",
+          "minPage": 2,
+          "urlTemplate": "https://tvanime.tv/anime/{idEncoded}/episodes/{page}",
+          "headers": { "X-Requested-With": "XMLHttpRequest" }
+        }
+      }
+    },
+    "servers": {
+      "url": "https://tvanime.tv/anime/{animeIdEncoded}/episodio/{episodeIdEncoded}",
+      "normalizeAnimeId": [
+        { "op": "replace", "pattern": "^https?://(?:www\\.)?tvanime\\.tv", "to": "" },
+        { "op": "replace", "pattern": "^/?anime/", "to": "" },
+        { "op": "split", "by": "/episodio/", "index": 0 },
+        "stripSlashes"
+      ],
+      "normalizeEpisodeId": ["stripSlashes"],
+      "extractors": [
+        {
+          "type": "htmlList",
+          "cleanProviders": ["hls", "vip", "mega"],
+          "list": {
+            "matchAll": "<button\\b([^>]*class\\s*=\\s*[\"'][^\"']*watch-server[^\"']*[\"'][^>]*)>",
+            "attrsGroup": 1,
+            "uniqueBy": "url",
+            "requiredField": "url",
+            "fields": {
+              "url": { "source": "attrs", "attr": "data-server-url" },
+              "name": { "source": "attrs", "attr": "data-server-name", "default": "Servidor" },
+              "lang": { "source": "attrs", "attr": "data-server-language", "default": "SUB", "transforms": [{ "op": "langFromCode" }] },
+              "priority": { "source": "attrs", "attr": "data-server-priority", "default": 100, "transforms": ["parseInt"] },
+              "provider": { "source": "attrs", "attr": "data-server-provider", "default": "" },
+              "kind": { "const": "iframe" }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

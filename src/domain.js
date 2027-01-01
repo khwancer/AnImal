@@ -15,7 +15,7 @@ export const MEDIA_CONFIG = Object.freeze({
     doneVerb: 'Leído',
     unreadVerb: 'No leído',
     supportsHdCovers: true,
-    sourceIds: Object.freeze(['mangadex', 'manhwaweb', 'capibara', 'nexus']),
+    sourceIds: Object.freeze([]),
     storageKeys: Object.freeze({
       library: 'manga_library',
       progress: 'manga_readChapters',
@@ -37,7 +37,7 @@ export const MEDIA_CONFIG = Object.freeze({
     doneVerb: 'Visto',
     unreadVerb: 'No visto',
     supportsHdCovers: false,
-    sourceIds: Object.freeze(['tvanime', 'jkanime', 'animeyt']),
+    sourceIds: Object.freeze([]),
     storageKeys: Object.freeze({
       library: 'anime_library',
       progress: 'anime_watchedEpisodes',

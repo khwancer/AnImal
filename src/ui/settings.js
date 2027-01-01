@@ -2,6 +2,7 @@ import { getMediaConfig } from '../domain.js';
 import { getMascot, getMediaTheme } from '../mascots.js';
 import { getCoverCacheStats, clearCoverCache } from '../covers.js';
 import { exportBackupData, clearHistory } from '../storage.js';
+import { DEFAULT_CATALOG_URL } from '../sources/catalog.js';
 import {
   escapeHtml,
   formatBytes,
@@ -142,6 +143,105 @@ export async function handleClearCoverCache(app) {
   app.showSnackbar('Caché de portadas vaciada');
 }
 
+function renderSourcesCatalogSection(state) {
+  const catalog = state.catalog || {};
+  const installed = state.installedSources || {};
+  const catalogUrl = state.settings?.catalogUrl || DEFAULT_CATALOG_URL;
+  const catalogSources = Array.isArray(catalog.sources) ? catalog.sources : [];
+
+  const mergedById = new Map();
+  for (const item of catalogSources) {
+    mergedById.set(item.id, { catalogEntry: item, installedEntry: installed[item.id] || null });
+  }
+  for (const [id, inst] of Object.entries(installed)) {
+    if (!mergedById.has(id) && inst?.manifest) {
+      mergedById.set(id, { catalogEntry: null, installedEntry: inst });
+    }
+  }
+
+  const allItems = Array.from(mergedById.values());
+  const renderCard = ({ catalogEntry, installedEntry }) => {
+    const meta = installedEntry?.manifest || catalogEntry;
+    if (!meta) return '';
+    const isInstalled = Boolean(installedEntry);
+    const isEnabled = isInstalled && installedEntry.enabled !== false;
+    const hasUpdate = Boolean(
+      isInstalled &&
+        catalogEntry?.version &&
+        installedEntry.manifest?.version &&
+        String(catalogEntry.version) !== String(installedEntry.manifest.version)
+    );
+    const mediaLabel = meta.media === 'anime' ? 'Anime' : 'Manga';
+    const pillText = !isInstalled
+      ? 'Disponible'
+      : hasUpdate
+        ? `Actualizable (${catalogEntry.version})`
+        : isEnabled
+          ? 'Activa'
+          : 'Desactivada';
+    const pillClass = !isInstalled ? 'is-available' : hasUpdate ? 'is-update' : isEnabled ? 'is-active' : 'is-off';
+    const desc = catalogEntry?.description || meta.homeUrl || '';
+
+    return `
+      <div class="source-catalog-card">
+        <div class="source-catalog-main">
+          <span class="source-badge-dot" style="background:${escapeHtml(meta.badgeColor || '#38bdf8')};"></span>
+          <div class="source-catalog-info">
+            <div class="source-catalog-title">
+              <strong>${escapeHtml(meta.name)}</strong>
+              <span class="source-meta-tag">${escapeHtml(mediaLabel)}</span>
+              <span class="source-meta-tag">v${escapeHtml(meta.version || '1.0.0')}</span>
+              <span class="source-status-pill ${pillClass}">${escapeHtml(pillText)}</span>
+            </div>
+            <div class="source-catalog-desc">${escapeHtml(desc)}</div>
+          </div>
+        </div>
+        <div class="source-catalog-actions">
+          ${
+            !isInstalled
+              ? `<button class="btn-primary btn-sm" type="button" data-catalog-install="${escapeHtml(meta.id)}">Activar</button>`
+              : `
+                ${hasUpdate ? `<button class="btn-primary btn-sm" type="button" data-catalog-update="${escapeHtml(meta.id)}">Actualizar</button>` : ''}
+                <button class="btn-ghost btn-sm" type="button" data-catalog-toggle="${escapeHtml(meta.id)}" data-next-enabled="${isEnabled ? '0' : '1'}">${isEnabled ? 'Desactivar' : 'Activar'}</button>
+                <button class="btn-danger-ghost btn-sm" type="button" data-catalog-remove="${escapeHtml(meta.id)}">Quitar</button>
+              `
+          }
+        </div>
+      </div>
+    `;
+  };
+
+  const statusLine = catalog.loading
+    ? 'Consultando catálogo...'
+    : catalog.error
+      ? `Error: ${catalog.error}`
+      : catalog.origin === 'remote'
+        ? `Catálogo sincronizado desde GitHub (${catalogSources.length} fuentes).`
+        : catalog.origin === 'local'
+          ? `Modo sin conexión: mostrando catálogo local (${catalogSources.length} fuentes).`
+          : 'Pulsa «Actualizar catálogo» para consultar las fuentes disponibles en GitHub.';
+
+  const listHtml = allItems.length > 0
+    ? allItems.map(renderCard).join('')
+    : '<p class="settings-desc" style="margin:6px 0 0;">No hay fuentes cargadas todavía. Pulsa «Actualizar catálogo» o importa un archivo .json.</p>';
+
+  return `
+    <section class="settings-group" id="settings-sources-section">
+      <h2>Fuentes (Catálogo de GitHub)</h2>
+      <p class="settings-desc">AnImal inicia en blanco para que cada persona elija desde qué páginas traer contenido. Activa solo las que quieras usar o importa tu propio archivo .json.</p>
+      <div class="sources-catalog-toolbar">
+        <input id="set-catalog-url" class="clean-input" type="url" value="${escapeHtml(catalogUrl)}" placeholder="${escapeHtml(DEFAULT_CATALOG_URL)}" aria-label="URL del catálogo JSON" />
+        <button class="btn-ghost btn-sm" type="button" data-catalog-save-url>Guardar URL</button>
+        <button class="btn-primary btn-sm" type="button" data-catalog-refresh>↻ Actualizar catálogo</button>
+        <button class="btn-ghost btn-sm" type="button" data-import-source-json>Importar .json</button>
+        <input id="input-import-source-json" type="file" accept=".json,application/json" hidden />
+      </div>
+      <p class="settings-desc" style="margin-top:8px;">${escapeHtml(statusLine)}</p>
+      <div class="sources-catalog-list">${listHtml}</div>
+    </section>
+  `;
+}
+
 export function renderSettingsView(state, container) {
   const s = state.settings;
   const mangaTheme = getMediaTheme(s, 'manga');
@@ -159,6 +259,8 @@ export function renderSettingsView(state, container) {
 
   container.innerHTML = `
     <div class="settings-wrap">
+      ${renderSourcesCatalogSection(state)}
+
       <section class="settings-group">
         <h2>Respaldo y migración</h2>
         <p class="settings-desc">Importa respaldos de AnimalReader, AnimalViewer o AnImal v3, o exporta tus datos (${mangaCount} mangas · ${animeCount} animes).</p>

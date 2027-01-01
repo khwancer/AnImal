@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 1,
+  "id": "manhwaweb",
+  "name": "ManhwaWeb",
+  "shortName": "MW",
+  "media": "manga",
+  "version": "1.0.0",
+  "badgeColor": "#38bdf8",
+  "homeUrl": "https://manhwaweb.com/",
+  "baseUrl": "https://api.manhwaweb.com",
+  "priority": 9,
+  "capabilities": {
+    "includeNsfw": true
+  },
+  "checker": {
+    "concurrency": 4,
+    "pacingMs": 30,
+    "timeoutMs": 8500
+  },
+  "domains": [
+    "https://api.manhwaweb.com/*",
+    "https://manhwaweb.com/*",
+    "https://*.img1mw.xyz/*",
+    "https://*.img2mw.xyz/*",
+    "https://img1mw.xyz/*",
+    "https://img2mw.xyz/*"
+  ],
+  "dnrRules": [
+    {
+      "requestDomains": ["img1mw.xyz"],
+      "resourceTypes": ["image", "xmlhttprequest"],
+      "requestHeaders": [
+        { "header": "Referer", "operation": "set", "value": "https://manhwaweb.com/" }
+      ]
+    },
+    {
+      "requestDomains": ["img2mw.xyz"],
+      "resourceTypes": ["image", "xmlhttprequest"],
+      "requestHeaders": [
+        { "header": "Referer", "operation": "set", "value": "https://manhwaweb.com/" }
+      ]
+    }
+  ],
+  "operations": {
+    "search": {
+      "kind": "json",
+      "url": "https://api.manhwaweb.com/manhwa/library",
+      "params": {
+        "buscar": "{query}",
+        "estado": "",
+        "tipo": "",
+        "erotico": "{erotico}",
+        "demografia": "",
+        "order_item": "{orderItem}",
+        "order_dir": "desc",
+        "page": "{page}",
+        "generes": ""
+      },
+      "queryOrderItem": "alfabetico",
+      "emptyOrderItem": "num_chapter",
+      "itemsPath": "data",
+      "fields": {
+        "id": { "coalesce": [{ "path": "real_id" }, { "path": "_id" }] },
+        "title": {
+          "coalesce": [{ "path": "the_real_name" }, { "path": "name_esp" }, { "path": "_name" }],
+          "default": "Sin título",
+          "transforms": ["trim"]
+        },
+        "altTitles": {
+          "uniqueStrings": [
+            { "path": "the_real_name" },
+            { "path": "name_esp" },
+            { "path": "_name" },
+            { "path": "name_raw" }
+          ]
+        },
+        "cover": { "path": "_imagen", "default": "" },
+        "status": { "path": "_status", "default": "" },
+        "chaptersCount": { "path": "_numero_cap", "transforms": ["positiveNumberOrUndefined"] },
+        "latestChapter": { "path": "_numero_cap", "transforms": ["positiveNumberOrUndefined"] },
+        "url": {
+          "coalesce": [{ "path": "real_id" }, { "path": "_id" }],
+          "transforms": [{ "op": "prefix", "value": "https://manhwaweb.com/manhwa/" }]
+        }
+      }
+    },
+    "detail": {
+      "kind": "json",
+      "url": "https://api.manhwaweb.com/manhwa/see/{idEncoded}",
+      "fields": {
+        "id": { "coalesce": [{ "path": "real_id" }, { "path": "_id" }, { "var": "id" }] },
+        "title": {
+          "coalesce": [{ "path": "the_real_name" }, { "path": "name_esp" }, { "path": "_name" }],
+          "default": "Sin título",
+          "transforms": ["trim"]
+        },
+        "altTitles": {
+          "uniqueStrings": [
+            { "path": "the_real_name" },
+            { "path": "name_esp" },
+            { "path": "_name" },
+            { "path": "name_raw" }
+          ]
+        },
+        "description": { "path": "_sinopsis", "default": "Sin sinopsis disponible." },
+        "cover": { "path": "_imagen", "default": "" },
+        "status": { "path": "_status", "default": "" },
+        "tags": {
+          "mapArray": {
+            "in": { "path": "_categoris" },
+            "objectFirstValue": true
+          }
+        },
+        "reportedCount": { "path": "_numero_cap", "transforms": ["parseFloat"] },
+        "url": {
+          "coalesce": [{ "path": "real_id" }, { "path": "_id" }, { "var": "id" }],
+          "transforms": [{ "op": "prefix", "value": "https://manhwaweb.com/manhwa/" }]
+        }
+      },
+      "chapters": {
+        "paths": ["chapters", "chapters_esp", "chapters_raw"],
+        "sort": "numDesc",
+        "fields": {
+          "id": {
+            "coalesce": [
+              { "path": "link", "transforms": ["lastSegment"] },
+              { "path": "versions[0].link", "transforms": ["lastSegment"] },
+              { "template": "{id}-{chapter}" }
+            ]
+          },
+          "number": { "path": "chapter" },
+          "lang": { "const": "ES" },
+          "group": {
+            "join": {
+              "in": {
+                "mapArray": {
+                  "in": { "path": "versions[0].joint" },
+                  "value": { "path": "name" }
+                }
+              },
+              "by": ", "
+            }
+          },
+          "date": { "path": "create", "transforms": ["isoDate"] },
+          "url": {
+            "coalesce": [
+              { "path": "link" },
+              { "path": "versions[0].link" },
+              { "template": "https://manhwaweb.com/leer/{id}-{chapter}" }
+            ]
+          }
+        }
+      }
+    },
+    "pages": {
+      "fallbackUrls": [
+        "https://api.manhwaweb.com/chapters/see_new/{chapterIdEncoded}",
+        "https://api.manhwaweb.com/chapters/see_new/{chapterId01Encoded}",
+        "https://api.manhwaweb.com/chapters/see/{chapterIdEncoded}"
+      ],
+      "imagesPaths": ["img", "chapter.img"]
+    }
+  }
+}

@@ -12,25 +12,8 @@ import {
 
 const activeChecks = new Map();
 
-const HOST_CONCURRENCY = {
-  mangadex: 3,
-  manhwaweb: 4,
-  capibara: 3,
-  nexus: 4,
-  tvanime: 3,
-  jkanime: 3,
-  animeyt: 3
-};
-
-const HOST_PACING_MS = {
-  mangadex: 75,
-  manhwaweb: 30,
-  capibara: 40,
-  nexus: 30,
-  tvanime: 120,
-  jkanime: 120,
-  animeyt: 120
-};
+const DEFAULT_HOST_CONCURRENCY = 3;
+const DEFAULT_HOST_PACING_MS = 80;
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -40,8 +23,8 @@ async function runHostQueue(media, sourceId, tasks, settings, resultsMap) {
   const src = getSourceForMedia(media, sourceId);
   if (!src || tasks.length === 0) return;
 
-  const workerCount = Math.min(HOST_CONCURRENCY[sourceId] || 3, tasks.length);
-  const pacingMs = HOST_PACING_MS[sourceId] || 60;
+  const workerCount = Math.min(Number(src.checker?.concurrency) || DEFAULT_HOST_CONCURRENCY, tasks.length);
+  const pacingMs = Number(src.checker?.pacingMs) || DEFAULT_HOST_PACING_MS;
   let cursor = 0;
 
   async function worker() {

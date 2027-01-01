@@ -3115,3 +3115,109 @@ html[data-motion="off"] *::after {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Catálogo de fuentes declarativas */
+.sources-catalog-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.sources-catalog-toolbar .clean-input {
+  flex: 1 1 280px;
+  min-width: 220px;
+}
+
+.sources-catalog-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.source-catalog-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--hairline);
+}
+
+.source-catalog-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.source-badge-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  margin-top: 5px;
+  flex-shrink: 0;
+}
+
+.source-catalog-info {
+  min-width: 0;
+}
+
+.source-catalog-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  color: var(--ink-primary);
+}
+
+.source-meta-tag {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--hairline);
+  color: var(--ink-secondary);
+}
+
+.source-status-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+
+.source-status-pill.is-active {
+  color: #22c55e;
+  background: rgba(34, 197, 94, 0.14);
+}
+
+.source-status-pill.is-update {
+  color: #f59e0b;
+  background: rgba(245, 158, 11, 0.16);
+}
+
+.source-status-pill.is-off,
+.source-status-pill.is-available {
+  color: var(--ink-secondary);
+  background: rgba(148, 163, 184, 0.14);
+}
+
+.source-catalog-desc {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--ink-secondary);
+  word-break: break-word;
+}
+
+.source-catalog-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}

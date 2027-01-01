@@ -32,9 +32,7 @@ function scoreUnitVariant(media, unit, preferredLang) {
         score += 30;
       }
     }
-    if (unit.sourceId === 'tvanime') score += 12;
-    else if (unit.sourceId === 'jkanime') score += 8;
-    else if (unit.sourceId === 'animeyt') score += 6;
+    score += Number(src?.priority) || 0;
   }
   return score;
 }

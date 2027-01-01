@@ -1,0 +1,210 @@
+{
+  "schemaVersion": 1,
+  "id": "animeyt",
+  "name": "AnimeYT",
+  "shortName": "AYT",
+  "media": "anime",
+  "version": "1.0.0",
+  "badgeColor": "#ec4899",
+  "homeUrl": "https://animeyt.cc/",
+  "baseUrl": "https://animeyt.cc",
+  "priority": 6,
+  "trackerHosts": ["animeyt.cc"],
+  "checker": {
+    "concurrency": 3,
+    "pacingMs": 120,
+    "timeoutMs": 8500
+  },
+  "domains": [
+    "https://animeyt.cc/*",
+    "https://*.animeyt.cc/*",
+    "https://i0.wp.com/*",
+    "https://i1.wp.com/*",
+    "https://i2.wp.com/*",
+    "https://mytsumi.com/*",
+    "https://*.mytsumi.com/*"
+  ],
+  "dnrRules": [
+    {
+      "requestDomains": ["mytsumi.com"],
+      "resourceTypes": ["sub_frame", "xmlhttprequest", "media"],
+      "requestHeaders": [
+        { "header": "Referer", "operation": "set", "value": "https://animeyt.cc/" }
+      ]
+    },
+    {
+      "requestDomains": ["mytsumi.com"],
+      "resourceTypes": ["sub_frame"],
+      "responseHeaders": [
+        { "header": "X-Frame-Options", "operation": "remove" },
+        { "header": "Frame-Options", "operation": "remove" }
+      ]
+    }
+  ],
+  "operations": {
+    "search": {
+      "kind": "html",
+      "url": "https://animeyt.cc/?s={queryEncoded}",
+      "emptyUrl": "https://animeyt.cc/tv/",
+      "list": {
+        "matchAll": "<article[^>]*class\\s*=\\s*[\"'][^\"']*aniyt-anime-card[^\"']*[\"'][^>]*>([\\s\\S]*?)</article>",
+        "chunkGroup": 1,
+        "uniqueBy": "id",
+        "requiredField": "id",
+        "fields": {
+          "id": {
+            "pattern": "href\\s*=\\s*[\"']https?://animeyt\\.cc/((?:tv|pelicula|ova|especial)/[^/?#\"']+)/?[\"']",
+            "transforms": ["decodeEntities", "stripSlashes"]
+          },
+          "title": {
+            "pattern": "<h3[^>]*>\\s*<a[^>]*>([\\s\\S]*?)</a>\\s*</h3>",
+            "transforms": ["stripTags", "trim"]
+          },
+          "cover": { "pattern": "<img[^>]+src\\s*=\\s*[\"']([^\"']+)[\"']", "transforms": ["decodeEntities"] },
+          "status": { "pattern": "<p[^>]*>([\\s\\S]*?)</p>", "transforms": ["stripTags"] },
+          "url": {
+            "pattern": "href\\s*=\\s*[\"'](https?://animeyt\\.cc/(?:tv|pelicula|ova|especial)/[^/?#\"']+/?)[\"']",
+            "transforms": ["decodeEntities"]
+          }
+        }
+      }
+    },
+    "recent": {
+      "kind": "html",
+      "url": "https://animeyt.cc/",
+      "jsonUrl": "https://animeyt.cc/wp-json/aniyt/v1/home/episodes",
+      "jsonHtmlPath": "html",
+      "list": {
+        "matchAll": "<article[^>]*class\\s*=\\s*[\"'][^\"']*aniyt-episode-card[^\"']*[\"'][^>]*>([\\s\\S]*?)</article>",
+        "chunkGroup": 1,
+        "uniqueBy": "episodeId",
+        "requiredField": "episodeId",
+        "fields": {
+          "episodeId": {
+            "pattern": "href\\s*=\\s*[\"']https?://animeyt\\.cc/(\\d+/anime/[^/?#\"']+)/?[\"']",
+            "transforms": ["decodeEntities", "stripSlashes"]
+          },
+          "animeId": {
+            "pattern": "href\\s*=\\s*[\"']https?://animeyt\\.cc/\\d+/anime/([^/?#\"']+)/?[\"']",
+            "transforms": [
+              "decodeEntities",
+              { "op": "replace", "pattern": "-capitulo-\\d+(?:-\\d+)?(?:-\\d{4})?$", "to": "" },
+              { "op": "prefix", "value": "tv/" }
+            ]
+          },
+          "episodeNumber": {
+            "coalesce": [
+              { "pattern": "<span[^>]*class\\s*=\\s*[\"'][^\"']*aniyt-card-code[^\"']*[\"'][^>]*>\\s*EP\\s*(\\d+(?:\\.\\d+)?)\\s*</span>", "transforms": ["parseFloat"] },
+              { "pattern": "EP\\s+(\\d+(?:\\.\\d+)?)", "transforms": ["parseFloat"] },
+              { "pattern": "-capitulo-(\\d+(?:\\.\\d+)?)", "transforms": ["parseFloat"] }
+            ]
+          },
+          "title": {
+            "pattern": "<h3[^>]*class\\s*=\\s*[\"'][^\"']*aniyt-episode-card-title[^\"']*[\"'][^>]*>\\s*<a[^>]*>([\\s\\S]*?)</a>",
+            "transforms": ["stripTags", "trim"]
+          },
+          "cover": { "pattern": "<img[^>]+src\\s*=\\s*[\"']([^\"']+)[\"']", "transforms": ["decodeEntities"] },
+          "animeCover": { "pattern": "<img[^>]+src\\s*=\\s*[\"']([^\"']+)[\"']", "transforms": ["decodeEntities"] },
+          "url": {
+            "pattern": "href\\s*=\\s*[\"'](https?://animeyt\\.cc/\\d+/anime/[^/?#\"']+/?)[\"']",
+            "transforms": ["decodeEntities"]
+          },
+          "animeUrl": {
+            "pattern": "href\\s*=\\s*[\"']https?://animeyt\\.cc/\\d+/anime/([^/?#\"']+)/?[\"']",
+            "transforms": [
+              "decodeEntities",
+              { "op": "replace", "pattern": "-capitulo-\\d+(?:-\\d+)?(?:-\\d{4})?$", "to": "" },
+              { "op": "template", "template": "https://animeyt.cc/tv/{value}/" }
+            ]
+          }
+        }
+      }
+    },
+    "detail": {
+      "kind": "html",
+      "url": "https://animeyt.cc/{id}/",
+      "defaultPrefix": "tv",
+      "fallbackPrefixes": ["pelicula", "ova", "especial"],
+      "normalizeId": [
+        { "op": "replace", "pattern": "^https?://(?:www\\.)?animeyt\\.cc", "to": "" },
+        "stripSlashes",
+        { "op": "split", "regex": "[?#]", "index": 0 },
+        { "op": "ensurePrefix", "matchPattern": "^(?:tv|pelicula|ova|especial)/", "prefix": "tv/" }
+      ],
+      "fields": {
+        "title": { "meta": "og:title" },
+        "description": { "meta": "og:description", "default": "Sin sinopsis disponible." },
+        "cover": { "meta": "og:image" },
+        "status": { "pattern": "(En\\s+emisi[oó]n|Finalizado)", "default": "" },
+        "tags": {
+          "pattern": "<a[^>]+href\\s*=\\s*[\"']https?://animeyt\\.cc/genero/[^\"']+[\"'][^>]*>([\\s\\S]*?)</a>",
+          "all": true,
+          "unique": true,
+          "transforms": ["stripTags"]
+        }
+      },
+      "episodes": {
+        "list": {
+          "matchAll": "<article[^>]*class\\s*=\\s*[\"'][^\"']*aniyt-episode-card[^\"']*[\"'][^>]*>([\\s\\S]*?)</article>",
+          "chunkGroup": 1,
+          "uniqueBy": "id",
+          "requiredField": "id",
+          "fields": {
+            "id": {
+              "pattern": "href\\s*=\\s*[\"']https?://animeyt\\.cc/(\\d+/anime/[^/?#\"']+)/?[\"']",
+              "transforms": ["decodeEntities", "stripSlashes"]
+            },
+            "number": {
+              "coalesce": [
+                { "pattern": "<span[^>]*class\\s*=\\s*[\"'][^\"']*aniyt-card-code[^\"']*[\"'][^>]*>\\s*EP\\s*(\\d+(?:\\.\\d+)?)\\s*</span>", "transforms": ["parseFloat"] },
+                { "pattern": "EP\\s+(\\d+(?:\\.\\d+)?)", "transforms": ["parseFloat"] },
+                { "pattern": "-capitulo-(\\d+(?:\\.\\d+)?)", "transforms": ["parseFloat"] }
+              ]
+            },
+            "url": {
+              "pattern": "href\\s*=\\s*[\"'](https?://animeyt\\.cc/\\d+/anime/[^/?#\"']+/?)[\"']",
+              "transforms": ["decodeEntities"]
+            }
+          }
+        },
+        "pagination": {
+          "selectPattern": "<select[^>]*name\\s*=\\s*[\"']ep_bloque[\"'][^>]*>([\\s\\S]*?)</select>",
+          "optionPattern": "<option[^>]+value\\s*=\\s*[\"'](\\d+)[\"']",
+          "minPage": 1,
+          "urlTemplate": "{detailUrl}?ep_bloque={page}"
+        }
+      }
+    },
+    "servers": {
+      "url": "https://animeyt.cc/{episodeId}/",
+      "normalizeEpisodeId": [
+        { "op": "replace", "pattern": "^https?://(?:www\\.)?animeyt\\.cc", "to": "" },
+        "stripSlashes",
+        { "op": "split", "regex": "[?#]", "index": 0 }
+      ],
+      "seriesAnimeIdPattern": "href\\s*=\\s*[\"']https?://animeyt\\.cc/((?:tv|pelicula|ova|especial)/[^/?#\"']+)/?(?:#episodios)?[\"']",
+      "extractors": [
+        {
+          "type": "containerFetch",
+          "containerUrlPattern": "https?://mytsumi\\.com/(?:container\\.php|multiplayer/options\\.php)\\?[^\"'\\s<>]+",
+          "appendParam": { "key": "open", "value": "1" },
+          "containerLangPattern": "data-language\\s*=\\s*[\"']([^\"']+)[\"']",
+          "includeFallbackContainer": true,
+          "fallbackName": "Mytsumi (Contenedor)",
+          "errorFallbackName": "Mytsumi",
+          "tabList": {
+            "matchAll": "<button\\b([^>]*class\\s*=\\s*[\"'][^\"']*mytsumi-tab[^\"']*[\"'][^>]*)>",
+            "attrsGroup": 1,
+            "uniqueBy": "url",
+            "requiredField": "url",
+            "fields": {
+              "url": { "source": "attrs", "attr": "data-player-url" },
+              "kind": { "source": "attrs", "attr": "data-player-kind", "default": "iframe" },
+              "name": { "source": "attrs", "attr": "data-player-label", "default": "Servidor" }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

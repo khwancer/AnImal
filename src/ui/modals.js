@@ -715,7 +715,7 @@ export async function runLinkModalSearch(app, query) {
   const sources = getAllSourcesForMedia(lm.media);
   const settled = await Promise.allSettled(
     sources.map((src) =>
-      lm.media === 'manga' && src.id === 'manhwaweb'
+      lm.media === 'manga' && src.capabilities?.includeNsfw
         ? src.search(lm.query, { includeNsfw: Boolean(app.state.settings.manhwawebIncludeNsfw) })
         : src.search(lm.query)
     )

@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "id": "nexus",
+  "name": "Nexus Scan",
+  "shortName": "NX",
+  "media": "manga",
+  "version": "1.0.0",
+  "badgeColor": "#f59e0b",
+  "homeUrl": "https://nexusscanlation.com/",
+  "baseUrl": "https://nexusscanlation.com",
+  "priority": 6,
+  "openChaptersInTab": true,
+  "trackerHosts": ["nexusscanlation.com"],
+  "checker": {
+    "concurrency": 4,
+    "pacingMs": 30,
+    "timeoutMs": 8500
+  },
+  "domains": [
+    "https://api.nexusscanlation.com/*",
+    "https://nexusscanlation.com/*",
+    "https://cdn.nexusscanlation.com/*"
+  ],
+  "dnrRules": [],
+  "operations": {
+    "search": {
+      "kind": "json",
+      "url": "https://api.nexusscanlation.com/api/v1/catalog/search",
+      "emptyUrl": "https://api.nexusscanlation.com/api/v1/catalog",
+      "defaultLimit": 20,
+      "params": {
+        "q": { "conditional": "query", "then": "{query}", "else": "" },
+        "limit": "{limit}",
+        "page": "{page1}"
+      },
+      "itemsPath": "data",
+      "fields": {
+        "id": { "coalesce": [{ "path": "slug" }, { "path": "id" }] },
+        "title": { "path": "titulo", "default": "Sin título", "transforms": ["trim"] },
+        "altTitles": {
+          "uniqueStrings": [
+            { "path": "titulo" },
+            { "path": "titulos_alt" }
+          ]
+        },
+        "cover": { "path": "portada_url", "default": "" },
+        "status": { "path": "estado", "default": "" },
+        "chaptersCount": { "path": "capitulos_count", "transforms": ["positiveNumberOrUndefined"] },
+        "latestChapter": { "path": "capitulos_count", "transforms": ["positiveNumberOrUndefined"] },
+        "url": {
+          "coalesce": [{ "path": "slug" }, { "path": "id" }],
+          "transforms": [{ "op": "prefix", "value": "https://nexusscanlation.com/series/" }]
+        }
+      }
+    },
+    "detail": {
+      "kind": "json",
+      "url": "https://api.nexusscanlation.com/api/v1/series/{idEncoded}",
+      "rootPath": "serie",
+      "fields": {
+        "id": { "coalesce": [{ "path": "slug" }, { "var": "id" }] },
+        "title": { "path": "titulo", "default": "Sin título", "transforms": ["trim"] },
+        "altTitles": {
+          "uniqueStrings": [
+            { "path": "titulo" },
+            { "path": "titulos_alt" }
+          ]
+        },
+        "description": { "path": "descripcion", "default": "Sin sinopsis disponible." },
+        "cover": { "path": "portada_url", "default": "" },
+        "status": { "path": "estado", "default": "" },
+        "tags": {
+          "mapArray": {
+            "in": { "path": "generos" },
+            "value": { "coalesce": [{ "path": "nombre" }, { "path": "$" }] }
+          }
+        },
+        "reportedCount": { "path": "capitulos_count", "transforms": ["parseFloat"] },
+        "url": {
+          "coalesce": [{ "path": "slug" }, { "var": "id" }],
+          "transforms": [{ "op": "prefix", "value": "https://nexusscanlation.com/series/" }]
+        }
+      },
+      "chapters": {
+        "fromResponse": true,
+        "path": "capitulos",
+        "sort": "numDesc",
+        "fields": {
+          "id": { "coalesce": [{ "path": "id" }, { "path": "slug" }, { "path": "numero" }], "transforms": ["string"] },
+          "number": { "path": "numero" },
+          "lang": { "path": "idioma", "default": "ES", "transforms": ["upper"] },
+          "group": { "path": "grupo_nombre", "default": "Nexus Scanlation" },
+          "date": { "coalesce": [{ "path": "published_at" }, { "path": "created_at" }], "default": "" },
+          "url": {
+            "coalesce": [{ "path": "slug" }, { "path": "numero", "transforms": [{ "op": "prefix", "value": "capitulo-" }] }],
+            "transforms": [{ "op": "template", "template": "https://nexusscanlation.com/series/{parentId}/chapter/{value}" }]
+          },
+          "openInTab": { "const": true }
+        }
+      }
+    }
+  }
+}

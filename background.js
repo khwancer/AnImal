@@ -9,22 +9,10 @@ import {
   getAlertsState,
   markAlertRead
 } from './src/storage.js';
-import { getSourceForMedia } from './src/sources/registry.js';
+import { getSourceForMedia, initSourceRegistry, getTrackerHostForSource } from './src/sources/registry.js';
 import { renderMascotImageData, renderMascotPngDataUrl } from './src/mascots.js';
 
 const ALARM_NAME = 'animal_release_check';
-
-const ALLOWED_TRACKER_HOSTS = Object.freeze({
-  manga: Object.freeze({
-    capibara: 'capibaratraductor.com',
-    nexus: 'nexusscanlation.com'
-  }),
-  anime: Object.freeze({
-    tvanime: 'tvanime.tv',
-    jkanime: 'jkanime.net',
-    animeyt: 'animeyt.cc'
-  })
-});
 
 async function openOrFocusApp(hash = '') {
   const baseUrl = chrome.runtime.getURL('app.html');
@@ -148,13 +136,15 @@ chrome.action.onClicked.addListener(() => {
   openOrFocusApp();
 });
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener(async () => {
+  await initSourceRegistry({ syncRules: true });
   syncAlarm();
   updateBadge();
   syncActionIcon();
 });
 
-chrome.runtime.onStartup.addListener(() => {
+chrome.runtime.onStartup.addListener(async () => {
+  await initSourceRegistry({ syncRules: true });
   syncAlarm();
   updateBadge();
   syncActionIcon();
@@ -163,6 +153,7 @@ chrome.runtime.onStartup.addListener(() => {
 chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name !== ALARM_NAME) return;
   try {
+    await initSourceRegistry();
     const res = await checkForNewReleases({ media: 'both', includeAllStatuses: false });
     await updateBadge();
     await notifyDesktop(res.newAlerts);
@@ -190,8 +181,11 @@ chrome.notifications.onClicked.addListener(async (notifId) => {
   await openOrFocusApp('/alerts');
 });
 
-chrome.storage.onChanged.addListener((changes, area) => {
+chrome.storage.onChanged.addListener(async (changes, area) => {
   if (area !== 'local') return;
+  if (changes.installedSources) {
+    await initSourceRegistry({ syncRules: true });
+  }
   if (changes.settings) {
     syncAlarm();
     syncActionIcon();
@@ -211,7 +205,7 @@ function isAllowedTrackerSender(sender, media, sourceId) {
   if (sender?.id !== chrome.runtime.id || typeof sender.url !== 'string') {
     return false;
   }
-  const expectedHost = ALLOWED_TRACKER_HOSTS[media]?.[sourceId];
+  const expectedHost = getTrackerHostForSource(media, sourceId);
   if (!expectedHost) return false;
   try {
     const parsed = new URL(sender.url);
@@ -230,15 +224,16 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 
   if (msg?.type === 'EXTERNAL_CHAPTER_VISITED') {
-    if (
-      !isAllowedTrackerSender(sender, 'manga', msg.sourceId) ||
-      !msg.mangaId ||
-      !msg.chapterNumber
-    ) {
-      sendResponse({ ok: false, error: 'Remitente no autorizado' });
+    if (!msg.mangaId || !msg.chapterNumber) {
+      sendResponse({ ok: false, error: 'Datos incompletos' });
       return false;
     }
     (async () => {
+      await initSourceRegistry();
+      if (!isAllowedTrackerSender(sender, 'manga', msg.sourceId)) {
+        sendResponse({ ok: false, error: 'Remitente no autorizado' });
+        return;
+      }
       const lib = await getLibrary('manga');
       const found = findLibraryEntry(lib, { sourceId: msg.sourceId, id: msg.mangaId });
       if (!found?.entry) {
@@ -275,15 +270,16 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     const episodeNumber = msg.episodeNumber;
     const episodeId = msg.episodeId || episodeNumber;
 
-    if (
-      !isAllowedTrackerSender(sender, 'anime', msg.sourceId) ||
-      !animeId ||
-      !episodeNumber
-    ) {
-      sendResponse({ ok: false, error: 'Remitente no autorizado' });
+    if (!animeId || !episodeNumber) {
+      sendResponse({ ok: false, error: 'Datos incompletos' });
       return false;
     }
     (async () => {
+      await initSourceRegistry();
+      if (!isAllowedTrackerSender(sender, 'anime', msg.sourceId)) {
+        sendResponse({ ok: false, error: 'Remitente no autorizado' });
+        return;
+      }
       const lib = await getLibrary('anime');
       let found = findLibraryEntry(lib, {
         sourceId: msg.sourceId,

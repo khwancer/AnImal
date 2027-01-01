@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "id": "capibara",
+  "name": "CapibaraTraductor",
+  "shortName": "CT",
+  "media": "manga",
+  "version": "1.0.0",
+  "badgeColor": "#34d399",
+  "homeUrl": "https://capibaratraductor.com/",
+  "baseUrl": "https://capibaratraductor.com",
+  "priority": 7,
+  "openChaptersInTab": true,
+  "trackerHosts": ["capibaratraductor.com"],
+  "checker": {
+    "concurrency": 3,
+    "pacingMs": 40,
+    "timeoutMs": 8500
+  },
+  "domains": [
+    "https://capibaratraductor.com/*",
+    "https://r2.capibaratraductor.com/*"
+  ],
+  "dnrRules": [],
+  "operations": {
+    "search": {
+      "kind": "json",
+      "requireQuery": true,
+      "url": "https://capibaratraductor.com/api/search",
+      "params": {
+        "q": "{query}"
+      },
+      "itemsPath": "data.obras",
+      "filter": {
+        "truthy": ["url"]
+      },
+      "fields": {
+        "id": { "path": "url" },
+        "title": { "path": "title", "default": "Sin título", "transforms": ["trim"] },
+        "altTitles": {
+          "uniqueStrings": [
+            { "path": "title" },
+            { "path": "alternativeTitle" }
+          ]
+        },
+        "cover": { "path": "cover", "default": "" },
+        "status": { "path": "type", "default": "" },
+        "url": { "path": "url", "transforms": ["resolveUrl"] }
+      }
+    },
+    "detail": {
+      "kind": "json",
+      "parseOrgPath": true,
+      "url": "https://capibaratraductor.com/api/manga-custom/{mangaSlugEncoded}",
+      "jointUrl": "https://capibaratraductor.com/api/joint/{mangaSlugEncoded}",
+      "headers": {
+        "x-organization": "{orgSlug}"
+      },
+      "rootPath": "data",
+      "fields": {
+        "id": { "var": "mangaPath" },
+        "title": { "path": "title", "default": "Sin título", "transforms": ["trim"] },
+        "altTitles": {
+          "uniqueStrings": [
+            { "path": "title" },
+            { "path": "alternativeTitle" },
+            { "path": "manga.title" },
+            { "path": "manga.alternativeTitle" },
+            { "var": "slugHint" }
+          ]
+        },
+        "description": {
+          "coalesce": [{ "path": "description" }, { "path": "shortDescription" }],
+          "default": "Sin sinopsis disponible."
+        },
+        "cover": { "path": "imageUrl", "default": "" },
+        "status": { "path": "status", "default": "" },
+        "tags": {
+          "mapArray": {
+            "in": { "path": "genres" },
+            "value": { "coalesce": [{ "path": "name" }, { "path": "$" }] }
+          }
+        },
+        "url": { "template": "https://capibaratraductor.com{id}" }
+      },
+      "chapters": {
+        "path": "chapters",
+        "sort": "numDesc",
+        "filter": {
+          "falsy": ["deletedAt", "hiddenAt", "isUnreleased"]
+        },
+        "fields": {
+          "id": { "coalesce": [{ "path": "id" }, { "path": "number" }], "transforms": ["string"] },
+          "number": { "coalesce": [{ "path": "displayNumber" }, { "path": "number" }] },
+          "lang": { "path": "language", "default": "ES", "transforms": ["upper"] },
+          "group": { "var": "orgSlug", "default": "CapibaraTraductor" },
+          "date": { "coalesce": [{ "path": "releasedAt" }, { "path": "createdAt" }], "default": "" },
+          "url": { "template": "https://capibaratraductor.com{parentId}/chapters/{number}" },
+          "openInTab": { "const": true }
+        }
+      }
+    }
+  }
+}

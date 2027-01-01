@@ -22,6 +22,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   alertsEnabled: true,
   checkIntervalMinutes: 60,
   desktopNotifications: true,
+  catalogUrl: '',
   // Manga preferences
   readerMode: 'vertical',
   readerWidth: 860,
@@ -49,7 +50,8 @@ const SHARED_SETTING_KEYS = [
   'animatedCovers',
   'alertsEnabled',
   'checkIntervalMinutes',
-  'desktopNotifications'
+  'desktopNotifications',
+  'catalogUrl'
 ];
 
 const MANGA_SETTING_KEYS = [
@@ -191,7 +193,7 @@ function isManualSourceObj(src, parentExternalOnly = false) {
 
 function normalizeSourceObj(media, src, fallback = {}) {
   const isManual = isManualSourceObj(src, Boolean(fallback.externalOnly));
-  const defaultSourceId = isManual ? MANUAL_SOURCE_ID : getMediaConfig(media).sourceIds[0];
+  const defaultSourceId = isManual ? MANUAL_SOURCE_ID : (getMediaConfig(media).sourceIds[0] || MANUAL_SOURCE_ID);
   const resolvedSourceId = isManual ? MANUAL_SOURCE_ID : src?.sourceId || fallback.sourceId || defaultSourceId;
 
   return {
@@ -255,7 +257,7 @@ function recomputeEntryFields(media, entry) {
       s.externalOnly = true;
     }
   } else {
-    entry.sourceId = sources[0]?.sourceId || entry.sourceId || cfg.sourceIds[0];
+    entry.sourceId = sources[0]?.sourceId || entry.sourceId || cfg.sourceIds[0] || MANUAL_SOURCE_ID;
     if (entry.sourceName === MANUAL_SOURCE_NAME && entry.sourceId !== MANUAL_SOURCE_ID) {
       delete entry.sourceName;
     }
@@ -473,6 +475,9 @@ function normalizeLegacySettings(raw = {}) {
   }
   if (typeof raw.desktopNotifications === 'boolean') {
     mapped.desktopNotifications = raw.desktopNotifications;
+  }
+  if (typeof raw.catalogUrl === 'string') {
+    mapped.catalogUrl = raw.catalogUrl.trim();
   }
 
   // Manga prefs
@@ -720,7 +725,7 @@ export async function saveSourcesToLibrary(media, sourcesList, meta = {}, { targ
   }
 
   const firstSrc = cleanSources[0];
-  const fallbackSourceId = firstSrc?.sourceId || (meta.externalOnly ? MANUAL_SOURCE_ID : getMediaConfig(m).sourceIds[0]);
+  const fallbackSourceId = firstSrc?.sourceId || (meta.externalOnly ? MANUAL_SOURCE_ID : (getMediaConfig(m).sourceIds[0] || MANUAL_SOURCE_ID));
   const tempKey =
     targetEntry?.key ||
     meta.key ||
@@ -793,7 +798,7 @@ export async function upsertLibraryItem(media, item) {
   const keys = getMediaConfig(m).storageKeys;
   const lib = await getLibrary(m);
   const isManual = Boolean(item?.externalOnly) || item?.sourceId === MANUAL_SOURCE_ID;
-  const defaultSrcId = isManual ? MANUAL_SOURCE_ID : getMediaConfig(m).sourceIds[0];
+  const defaultSrcId = isManual ? MANUAL_SOURCE_ID : (getMediaConfig(m).sourceIds[0] || MANUAL_SOURCE_ID);
   const key =
     item.key ||
     makeItemKey(
@@ -1094,7 +1099,7 @@ export async function markUpToNumber(media, { entryKey, items, chapters, episode
 
   const storageKey = resolvedEntry
     ? resolvedEntry.key
-    : makeItemKey(list[0]?.sourceId || getMediaConfig(m).sourceIds[0], firstItemId || 'unknown');
+    : makeItemKey(list[0]?.sourceId || getMediaConfig(m).sourceIds[0] || MANUAL_SOURCE_ID, firstItemId || 'unknown');
   const all = await getProgressMap(m);
   const set = new Set(all[storageKey] || []);
 
@@ -1531,8 +1536,8 @@ function sanitizeHistoryArray(media, raw) {
 }
 
 function inferMediaFromLibrary(rawLib) {
-  const animeSources = new Set(MEDIA_CONFIG.anime.sourceIds);
-  const mangaSources = new Set(MEDIA_CONFIG.manga.sourceIds);
+  const animeSources = new Set(['tvanime', 'jkanime', 'animeyt', ...MEDIA_CONFIG.anime.sourceIds]);
+  const mangaSources = new Set(['mangadex', 'manhwaweb', 'capibara', 'nexus', ...MEDIA_CONFIG.manga.sourceIds]);
   let animeHits = 0;
   let mangaHits = 0;
 

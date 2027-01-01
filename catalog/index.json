@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "description": "Catálogo oficial de fuentes declarativas para AnImal. Ninguna viene activa por defecto.",
+  "sources": [
+    {
+      "id": "mangadex",
+      "name": "MangaDex",
+      "shortName": "MD",
+      "media": "manga",
+      "version": "1.0.0",
+      "badgeColor": "#ff6740",
+      "description": "API oficial con capítulos integrados y filtro de idiomas.",
+      "file": "manga/mangadex.json",
+      "domains": ["https://api.mangadex.org/*", "https://uploads.mangadex.org/*", "https://*.mangadex.network/*"]
+    },
+    {
+      "id": "manhwaweb",
+      "name": "ManhwaWeb",
+      "shortName": "MW",
+      "media": "manga",
+      "version": "1.0.0",
+      "badgeColor": "#38bdf8",
+      "description": "API de manhwas en español con lector integrado.",
+      "file": "manga/manhwaweb.json",
+      "domains": ["https://api.manhwaweb.com/*", "https://manhwaweb.com/*", "https://*.img1mw.xyz/*", "https://*.img2mw.xyz/*", "https://img1mw.xyz/*", "https://img2mw.xyz/*"]
+    },
+    {
+      "id": "capibara",
+      "name": "CapibaraTraductor",
+      "shortName": "CT",
+      "media": "manga",
+      "version": "1.0.0",
+      "badgeColor": "#34d399",
+      "description": "Búsqueda, ficha y capítulos (lectura en pestaña externa).",
+      "file": "manga/capibara.json",
+      "domains": ["https://capibaratraductor.com/*", "https://r2.capibaratraductor.com/*"]
+    },
+    {
+      "id": "nexus",
+      "name": "Nexus Scan",
+      "shortName": "NX",
+      "media": "manga",
+      "version": "1.0.0",
+      "badgeColor": "#f59e0b",
+      "description": "Catálogo, ficha y capítulos (lectura en pestaña externa).",
+      "file": "manga/nexus.json",
+      "domains": ["https://api.nexusscanlation.com/*", "https://nexusscanlation.com/*", "https://cdn.nexusscanlation.com/*"]
+    },
+    {
+      "id": "tvanime",
+      "name": "TVAnime",
+      "shortName": "TVA",
+      "media": "anime",
+      "version": "1.0.0",
+      "badgeColor": "#38bdf8",
+      "description": "Recientes, búsqueda y servidores en español/SUB.",
+      "file": "anime/tvanime.json",
+      "domains": ["https://tvanime.tv/*", "https://*.tvanime.tv/*", "https://cdn.animeav1.com/*", "https://player.zilla-networks.com/*"]
+    },
+    {
+      "id": "jkanime",
+      "name": "JKAnime",
+      "shortName": "JKA",
+      "media": "anime",
+      "version": "1.0.0",
+      "badgeColor": "#f59e0b",
+      "description": "Recientes, búsqueda y reproductores JKPlayer/servidores.",
+      "file": "anime/jkanime.json",
+      "domains": ["https://jkanime.net/*", "https://*.jkanime.net/*", "https://cdn.jkdesa.com/*", "https://*.jkplayers.com/*"]
+    },
+    {
+      "id": "animeyt",
+      "name": "AnimeYT",
+      "shortName": "AYT",
+      "media": "anime",
+      "version": "1.0.0",
+      "badgeColor": "#ec4899",
+      "description": "Recientes, búsqueda y contenedores Mytsumi.",
+      "file": "anime/animeyt.json",
+      "domains": ["https://animeyt.cc/*", "https://*.animeyt.cc/*", "https://i0.wp.com/*", "https://i1.wp.com/*", "https://i2.wp.com/*", "https://mytsumi.com/*", "https://*.mytsumi.com/*"]
+    }
+  ]
+}

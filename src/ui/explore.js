@@ -14,6 +14,13 @@ export async function loadExploreData(app, { force = false } = {}) {
   const query = app.state.omnibarScope === 'sources' ? app.state.omnibarQuery.trim() : '';
   const exp = app.state.explore[media];
 
+  if (getAllSourcesForMedia(media).length === 0) {
+    exp.loading = false;
+    exp.errors = [];
+    app.renderMainOnly();
+    return;
+  }
+
   if (media === 'anime' && !query) {
     if (!force && exp.recentLoaded && exp.recentRaw.length > 0) {
       app.renderMainOnly();
@@ -85,7 +92,7 @@ export async function loadExploreData(app, { force = false } = {}) {
 
   const settled = await Promise.allSettled(
     targetSources.map((src) => {
-      if (media === 'manga' && src.id === 'manhwaweb') {
+      if (media === 'manga' && src.capabilities?.includeNsfw) {
         return src.search(query, { includeNsfw: Boolean(app.state.settings.manhwawebIncludeNsfw) });
       }
       return src.search(query);
@@ -208,6 +215,17 @@ export function renderExploreView(state, container) {
   const query = state.omnibarScope === 'sources' ? state.omnibarQuery.trim() : '';
   const density = state.settings.density || 'M';
   const lib = state.libraries[media] || {};
+
+  if (getAllSourcesForMedia(media).length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <h3>Sin fuentes de ${escapeHtml(cfg.label.toLowerCase())} activas</h3>
+        <p>AnImal inicia en blanco para que tú elijas desde qué páginas traer contenido. Activa una fuente desde el catálogo de GitHub o importa un archivo .json.</p>
+        <button class="btn-primary" type="button" data-go-settings-sources>Elegir fuentes en Ajustes</button>
+      </div>
+    `;
+    return;
+  }
 
   if (media === 'anime' && !query) {
     if (exp.loading) {

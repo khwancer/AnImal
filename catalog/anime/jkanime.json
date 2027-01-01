@@ -1,0 +1,202 @@
+{
+  "schemaVersion": 1,
+  "id": "jkanime",
+  "name": "JKAnime",
+  "shortName": "JKA",
+  "media": "anime",
+  "version": "1.0.0",
+  "badgeColor": "#f59e0b",
+  "homeUrl": "https://jkanime.net/",
+  "baseUrl": "https://jkanime.net",
+  "priority": 8,
+  "trackerHosts": ["jkanime.net"],
+  "checker": {
+    "concurrency": 3,
+    "pacingMs": 120,
+    "timeoutMs": 8500
+  },
+  "domains": [
+    "https://jkanime.net/*",
+    "https://*.jkanime.net/*",
+    "https://cdn.jkdesa.com/*",
+    "https://*.jkplayers.com/*"
+  ],
+  "dnrRules": [
+    {
+      "requestDomains": ["jkanime.net", "cdn.jkdesa.com", "jkplayers.com"],
+      "resourceTypes": ["image", "sub_frame", "xmlhttprequest", "media"],
+      "requestHeaders": [
+        { "header": "Referer", "operation": "set", "value": "https://jkanime.net/" }
+      ]
+    },
+    {
+      "requestDomains": ["jkanime.net"],
+      "resourceTypes": ["sub_frame"],
+      "responseHeaders": [
+        { "header": "X-Frame-Options", "operation": "remove" },
+        { "header": "Frame-Options", "operation": "remove" }
+      ]
+    }
+  ],
+  "operations": {
+    "search": {
+      "kind": "html",
+      "url": "https://jkanime.net/buscar/{queryUnderscored}/",
+      "emptyUrl": "https://jkanime.net/directorio/",
+      "fallbackUrl": "https://jkanime.net/buscar/{queryEncoded}/",
+      "list": {
+        "splitBy": "<div[^>]+class\\s*=\\s*[\"'][^\"']*anime__item[\"'][^>]*>",
+        "chunkLimit": 2200,
+        "uniqueBy": "id",
+        "requiredField": "id",
+        "excludeField": "id",
+        "exclude": ["buscar", "directorio", "genero", "letra", "usuario", "dash", "jkplayer", "ajax", "guardado", "historial", "notificaciones", "salir", "login", "registro", "horario", "emision"],
+        "fields": {
+          "id": {
+            "pattern": "<h5>\\s*<a[^>]+href\\s*=\\s*[\"']https?://jkanime\\.net/([^/\"'#]+)/?[\"']",
+            "transforms": ["stripSlashes", "trim"]
+          },
+          "title": {
+            "pattern": "<h5>\\s*<a[^>]+href\\s*=\\s*[\"']https?://jkanime\\.net/[^/\"'#]+/?[\"'][^>]*>([\\s\\S]*?)</a>\\s*</h5>",
+            "transforms": ["stripTags", "trim"]
+          },
+          "cover": {
+            "coalesce": [
+              { "pattern": "data-setbg\\s*=\\s*[\"']([^\"']+)[\"']", "transforms": ["decodeEntities"] },
+              { "pattern": "<img[^>]+src\\s*=\\s*[\"']([^\"']+)[\"']", "transforms": ["decodeEntities"] }
+            ]
+          },
+          "status": {
+            "pattern": "<ul[^>]*>\\s*<li>([\\s\\S]*?)</li>",
+            "transforms": ["stripTags"]
+          },
+          "url": {
+            "pattern": "<h5>\\s*<a[^>]+href\\s*=\\s*[\"'](https?://jkanime\\.net/[^/\"'#]+/?)[\"']",
+            "transforms": ["decodeEntities"]
+          }
+        }
+      }
+    },
+    "recent": {
+      "kind": "html",
+      "url": "https://jkanime.net/",
+      "list": {
+        "matchAll": "<a\\b([^>]*href\\s*=\\s*[\"']https?://jkanime\\.net/([^/\"'#]+)/(\\d+(?:\\.\\d+)?)/?[\"'][^>]*)>\\s*<div class=[\"']d-thumb[\"']>([\\s\\S]*?)</a>",
+        "attrsGroup": 1,
+        "chunkGroup": 4,
+        "uniqueBy": "url",
+        "requiredField": "animeId",
+        "excludeField": "animeId",
+        "exclude": ["buscar", "directorio", "genero", "letra", "usuario", "dash", "jkplayer", "ajax", "guardado", "historial", "notificaciones", "salir", "login", "registro", "horario", "emision"],
+        "fields": {
+          "animeId": { "group": 2, "transforms": ["stripSlashes", "trim"] },
+          "episodeId": { "group": 3 },
+          "episodeNumber": { "group": 3, "transforms": ["parseFloat"] },
+          "title": {
+            "coalesce": [
+              { "pattern": "<h5[^>]*class\\s*=\\s*[\"'][^\"']*card-title[^\"']*[\"'][^>]*>([\\s\\S]*?)</h5>", "transforms": ["stripTags"] },
+              { "pattern": "<img[^>]*alt\\s*=\\s*[\"']([^\"']+)[\"']", "transforms": ["decodeEntities", { "op": "replace", "pattern": "\\s*-\\s*\\d+\\s*$", "to": "" }] }
+            ]
+          },
+          "animeCover": { "pattern": "data-animepic\\s*=\\s*[\"']([^\"']+)[\"']", "transforms": ["decodeEntities"] },
+          "cover": {
+            "coalesce": [
+              { "pattern": "<img[^>]+src\\s*=\\s*[\"']([^\"']+)[\"']", "transforms": ["decodeEntities"] },
+              { "pattern": "data-animepic\\s*=\\s*[\"']([^\"']+)[\"']", "transforms": ["decodeEntities"] }
+            ]
+          },
+          "url": { "source": "attrs", "attr": "href", "transforms": ["resolveUrl"] },
+          "animeUrl": { "group": 2, "transforms": [{ "op": "template", "template": "https://jkanime.net/{value}/" }] }
+        }
+      }
+    },
+    "detail": {
+      "kind": "html",
+      "url": "https://jkanime.net/{idEncoded}/",
+      "normalizeId": [
+        { "op": "replace", "pattern": "^https?://(?:www\\.)?jkanime\\.net", "to": "" },
+        "stripSlashes",
+        { "op": "split", "regex": "[?#]", "index": 0 },
+        { "op": "split", "by": "/", "index": 0 }
+      ],
+      "fields": {
+        "title": {
+          "coalesce": [
+            { "pattern": "<div[^>]*class\\s*=\\s*[\"'][^\"']*anime__details__title[^\"']*[\"'][^>]*>[\\s\\S]*?<h3[^>]*>([\\s\\S]*?)</h3>", "transforms": ["stripTags"] },
+            { "meta": "og:title", "transforms": [{ "op": "replace", "pattern": "\\s*-\\s*anime\\s+[\\s\\S]*$", "to": "" }, "trim"] }
+          ]
+        },
+        "cover": { "meta": "og:image" },
+        "description": {
+          "coalesce": [
+            { "pattern": "<p[^>]*rel\\s*=\\s*[\"']sinopsis[\"'][^>]*>([\\s\\S]*?)</p>", "transforms": ["stripTags"] },
+            { "pattern": "<div[^>]*class\\s*=\\s*[\"'][^\"']*anime__details__text[^\"']*[\"'][^>]*>[\\s\\S]*?<p[^>]*>([\\s\\S]*?)</p>", "transforms": ["stripTags"] },
+            { "meta": "description" }
+          ],
+          "default": "Sin sinopsis disponible."
+        },
+        "status": {
+          "coalesce": [
+            { "pattern": "(En\\s+emisi[oó]n|Concluido|Finalizado)", "transforms": ["stripTags"] }
+          ],
+          "default": ""
+        },
+        "tags": {
+          "pattern": "<a[^>]+href\\s*=\\s*[\"']https?://jkanime\\.net/genero/[^\"']+[\"'][^>]*>([\\s\\S]*?)</a>",
+          "all": true,
+          "unique": true,
+          "transforms": ["stripTags"]
+        }
+      },
+      "episodes": {
+        "mode": "synthesizeFromMax",
+        "maxEpisode": {
+          "coalesce": [
+            { "pattern": "href=[\"']https?://jkanime\\.net/{idRegex}/(\\d+(?:\\.\\d+)?)/?[\"'][^>]*id=[\"']uep[\"']", "interpolate": true, "transforms": ["parseFloat"] },
+            { "pattern": "id=[\"']uep[\"'][^>]*href=[\"']https?://jkanime\\.net/{idRegex}/(\\d+(?:\\.\\d+)?)/?[\"']", "interpolate": true, "transforms": ["parseFloat"] },
+            { "pattern": "href=[\"']https?://jkanime\\.net/{idRegex}/(\\d+(?:\\.\\d+)?)/?[\"']", "interpolate": true, "transforms": ["parseFloat"] }
+          ]
+        },
+        "finishedPattern": "Concluido|Finalizado",
+        "ongoingPattern": "En\\s+emisi[oó]n|Por\\s+estrenar|Pr[oó]ximamente",
+        "finishedMaxEpisode": {
+          "coalesce": [
+            { "pattern": "<dt[^>]*>\\s*Episodios\\s*</dt>\\s*<dd[^>]*>\\s*(\\d+)", "transforms": ["parseInt"] },
+            { "pattern": "<span[^>]*anime-tag[^>]*>\\s*(\\d+)\\s+episodios\\s*</span>", "transforms": ["parseInt"] },
+            { "pattern": "<li>\\s*<span>\\s*Episodios:\\s*</span>\\s*(\\d+)", "transforms": ["parseInt"] }
+          ]
+        },
+        "moviePattern": "Pelicula|Película|Movie|OVA",
+        "urlTemplate": "https://jkanime.net/{idEncoded}/{num}/"
+      }
+    },
+    "servers": {
+      "url": "https://jkanime.net/{animeIdEncoded}/{episodeIdEncoded}/",
+      "normalizeAnimeId": [
+        { "op": "replace", "pattern": "^https?://(?:www\\.)?jkanime\\.net", "to": "" },
+        "stripSlashes",
+        { "op": "split", "by": "/", "index": 0 }
+      ],
+      "normalizeEpisodeId": ["stripSlashes"],
+      "labelMapPattern": "<a[^>]+data-id\\s*=\\s*[\"'](\\d+)[\"'][^>]*>([\\s\\S]*?)</a>",
+      "extractors": [
+        {
+          "type": "inlineIframeArray",
+          "pattern": "video\\[(\\d+)\\]\\s*=\\s*['\"]<iframe[^>]+src=[\"']([^\"']+)[\"'][^>]*>",
+          "defaultPrefix": "JKPlayer",
+          "alwaysClean": true
+        },
+        {
+          "type": "inlineJsonArray",
+          "pattern": "var\\s+servers\\s*=\\s*(\\[[\\s\\S]*?\\]);",
+          "namePath": "server",
+          "urlPath": "remote",
+          "langPath": "lang",
+          "urlDecodeBase64": true,
+          "excludeNames": ["mediafire"],
+          "excludeUrlPattern": "mediafire\\.com/file/"
+        }
+      ]
+    }
+  }
+}

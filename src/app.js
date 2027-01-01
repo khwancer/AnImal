@@ -27,6 +27,15 @@ import {
   unmarkAllForEntry,
   isItemConsumed
 } from './storage.js';
+import { initSourceRegistry, syncRegistryFromInstalledSources } from './sources/registry.js';
+import {
+  DEFAULT_CATALOG_URL,
+  fetchCatalogIndex,
+  fetchSourceManifest,
+  installSourceManifest,
+  toggleInstalledSource,
+  removeInstalledSource
+} from './sources/catalog.js';
 import { hydrateSmartCovers, preloadCoverCache } from './covers.js';
 import { checkForNewReleases } from './checker.js';
 import { debounce, parseChapterNumber } from './ui/utils.js';
@@ -158,6 +167,15 @@ const state = {
     revalidating: false
   },
   historyScope: 'active',
+  installedSources: {},
+  catalog: {
+    loading: false,
+    loaded: false,
+    origin: '',
+    baseUrl: '',
+    sources: [],
+    error: ''
+  },
   mascotModalMedia: 'manga',
   themeTransitionTimer: null,
   mascotHopTimer: null,
@@ -570,13 +588,14 @@ const app = {
   },
 
   async reloadAllFromStorage() {
-    const [settings, mangaLib, animeLib, mangaHist, animeHist, alertsState] = await Promise.all([
+    const [settings, mangaLib, animeLib, mangaHist, animeHist, alertsState, installedSources] = await Promise.all([
       getSettings(),
       getLibrary('manga'),
       getLibrary('anime'),
       getHistory('manga'),
       getHistory('anime'),
-      getAlertsState()
+      getAlertsState(),
+      initSourceRegistry({ syncRules: true })
     ]);
 
     state.settings = settings;
@@ -584,6 +603,7 @@ const app = {
     state.libraries = { manga: mangaLib, anime: animeLib };
     state.histories = { manga: mangaHist, anime: animeHist };
     state.alertsState = alertsState;
+    state.installedSources = installedSources || {};
     state.loadingLibrary = false;
 
     const allCovers = [
@@ -594,6 +614,46 @@ const app = {
 
     this.applyThemeAndBrand();
     this.renderAll();
+  },
+
+  resetExploreCache() {
+    for (const m of ['manga', 'anime']) {
+      state.explore[m].recentLoaded = false;
+      state.explore[m].resultsLoaded = false;
+      state.explore[m].lastQuery = null;
+      state.explore[m].lastSource = null;
+      state.explore[m].recentRaw = [];
+      state.explore[m].searchRaw = [];
+      state.explore[m].source = 'all';
+    }
+  },
+
+  async refreshCatalog({ force = false } = {}) {
+    if (state.catalog.loading) return;
+    if (!force && state.catalog.loaded) return;
+    state.catalog.loading = true;
+    state.catalog.error = '';
+    if (state.view === 'settings') this.renderMainOnly();
+    try {
+      const url = state.settings.catalogUrl || DEFAULT_CATALOG_URL;
+      const res = await fetchCatalogIndex(url);
+      state.catalog = {
+        loading: false,
+        loaded: true,
+        origin: res.origin,
+        baseUrl: res.baseUrl,
+        sources: res.sources,
+        error: ''
+      };
+    } catch (err) {
+      state.catalog = {
+        ...state.catalog,
+        loading: false,
+        loaded: true,
+        error: err?.message || 'No se pudo cargar el catálogo.'
+      };
+    }
+    if (state.view === 'settings') this.renderMainOnly();
   },
 
   async setMedia(nextMedia, originEl = null) {
@@ -638,6 +698,8 @@ const app = {
     this.renderAll();
     if (nextView === 'explore') {
       await loadExploreData(this);
+    } else if (nextView === 'settings') {
+      await this.refreshCatalog({ force: false });
     }
   },
 
@@ -1485,6 +1547,83 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
+  if (target.closest('[data-go-settings-sources]')) {
+    await app.setView('settings');
+    await app.refreshCatalog({ force: false });
+    document.getElementById('settings-sources-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+
+  if (target.closest('[data-catalog-refresh]')) {
+    await app.refreshCatalog({ force: true });
+    return;
+  }
+
+  if (target.closest('[data-catalog-save-url]')) {
+    const input = document.getElementById('set-catalog-url');
+    const url = input ? input.value.trim() : '';
+    state.settings = await saveSettings({ catalogUrl: url });
+    app.showSnackbar(url ? 'URL del catálogo guardada' : 'Restaurado catálogo oficial de GitHub');
+    await app.refreshCatalog({ force: true });
+    return;
+  }
+
+  if (target.closest('[data-import-source-json]')) {
+    document.getElementById('input-import-source-json')?.click();
+    return;
+  }
+
+  const installBtn = target.closest('[data-catalog-install]');
+  const updateBtn = target.closest('[data-catalog-update]');
+  if (installBtn || updateBtn) {
+    const id = installBtn ? installBtn.dataset.catalogInstall : updateBtn.dataset.catalogUpdate;
+    const entry = (state.catalog.sources || []).find((s) => s.id === id);
+    if (!entry) return;
+    try {
+      const manifest = await fetchSourceManifest(entry, state.catalog.baseUrl);
+      const nextMap = await installSourceManifest(manifest, {
+        catalogUrl: state.settings.catalogUrl || DEFAULT_CATALOG_URL
+      });
+      state.installedSources = nextMap;
+      syncRegistryFromInstalledSources(nextMap);
+      app.resetExploreCache();
+      app.renderAll();
+      app.showSnackbar(`${manifest.name} ${updateBtn ? 'actualizada' : 'activada'}`);
+    } catch (err) {
+      app.showSnackbar(err?.message || 'No se pudo activar la fuente');
+    }
+    return;
+  }
+
+  const toggleSrcBtn = target.closest('[data-catalog-toggle]');
+  if (toggleSrcBtn) {
+    const id = toggleSrcBtn.dataset.catalogToggle;
+    const nextEnabled = toggleSrcBtn.dataset.nextEnabled === '1';
+    try {
+      const nextMap = await toggleInstalledSource(id, nextEnabled);
+      state.installedSources = nextMap;
+      syncRegistryFromInstalledSources(nextMap);
+      app.resetExploreCache();
+      app.renderAll();
+      app.showSnackbar(nextEnabled ? 'Fuente activada' : 'Fuente desactivada');
+    } catch (err) {
+      app.showSnackbar(err?.message || 'No se pudo cambiar el estado de la fuente');
+    }
+    return;
+  }
+
+  const removeSrcBtn = target.closest('[data-catalog-remove]');
+  if (removeSrcBtn) {
+    const id = removeSrcBtn.dataset.catalogRemove;
+    const nextMap = await removeInstalledSource(id);
+    state.installedSources = nextMap;
+    syncRegistryFromInstalledSources(nextMap);
+    app.resetExploreCache();
+    app.renderAll();
+    app.showSnackbar('Fuente quitada');
+    return;
+  }
+
   if (target.closest('[data-clear-cover-cache]')) {
     await handleClearCoverCache(app);
     return;
@@ -1499,6 +1638,24 @@ document.addEventListener('click', async (e) => {
 document.addEventListener('change', async (e) => {
   const target = e.target;
   if (!(target instanceof HTMLElement)) return;
+
+  if (target.id === 'input-import-source-json') {
+    const file = target.files?.[0];
+    target.value = '';
+    if (!file) return;
+    try {
+      const raw = JSON.parse(await file.text());
+      const nextMap = await installSourceManifest(raw, { catalogUrl: 'local-import' });
+      state.installedSources = nextMap;
+      syncRegistryFromInstalledSources(nextMap);
+      app.resetExploreCache();
+      app.renderAll();
+      app.showSnackbar(`Fuente importada: ${raw.name || raw.id}`);
+    } catch (err) {
+      app.showSnackbar(err?.message || 'Archivo .json de fuente inválido');
+    }
+    return;
+  }
 
   if (target.id === 'filter-source') {
     state.filters[state.media].source = target.value;
@@ -1812,6 +1969,12 @@ if (typeof chrome !== 'undefined' && chrome?.storage?.onChanged) {
   chrome.storage.onChanged.addListener(async (changes, area) => {
     if (area !== 'local') return;
     let shouldRender = false;
+    if (changes.installedSources) {
+      state.installedSources = changes.installedSources.newValue || {};
+      syncRegistryFromInstalledSources(state.installedSources);
+      app.resetExploreCache();
+      shouldRender = true;
+    }
     if (changes.alertsState) {
       state.alertsState = await getAlertsState();
       app.syncAlertsBadge();
@@ -1836,4 +1999,7 @@ if (typeof chrome !== 'undefined' && chrome?.storage?.onChanged) {
 (async function init() {
   await app.reloadAllFromStorage();
   await applyHashRoute();
+  if (state.view === 'settings') {
+    app.refreshCatalog({ force: false });
+  }
 })();
