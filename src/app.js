@@ -25,9 +25,10 @@ import {
   unmarkItemConsumed,
   markUpToNumber,
   unmarkAllForEntry,
-  isItemConsumed
+  isItemConsumed,
+  repairMergedPlaceholderEntries
 } from './storage.js';
-import { initSourceRegistry, syncRegistryFromInstalledSources } from './sources/registry.js';
+import { initSourceRegistry, syncRegistryFromInstalledSources, getSourceForMedia } from './sources/registry.js';
 import {
   DEFAULT_CATALOG_URL,
   fetchCatalogIndex,
@@ -1618,6 +1619,41 @@ document.addEventListener('click', async (e) => {
     app.resetExploreCache();
     app.renderAll();
     app.showSnackbar('Fuente quitada');
+    return;
+  }
+
+  const repairBtn = target.closest('[data-repair-merged]');
+  if (repairBtn) {
+    const scope = repairBtn.dataset.repairMerged || 'both';
+    const medias = scope === 'manga' || scope === 'anime' ? [scope] : ['manga', 'anime'];
+    repairBtn.disabled = true;
+    app.showSnackbar('Creando respaldo y reparando fuentes fusionadas...');
+    let totalRepaired = 0;
+    let totalSplit = 0;
+    let totalFailed = 0;
+    try {
+      for (const m of medias) {
+        const res = await repairMergedPlaceholderEntries(m, { getSourceAdapter: getSourceForMedia });
+        totalRepaired += res.repairedEntries;
+        totalSplit += res.splitCount;
+        totalFailed += res.failedSources.length;
+      }
+      await app.refreshLibraries('both');
+      if (totalRepaired > 0 && state.paneOpen) {
+        app.closePane();
+      }
+      app.renderAll();
+      if (totalRepaired === 0) {
+        app.showSnackbar('No se encontraron entradas fusionadas por «Sin título»');
+      } else {
+        const failNote = totalFailed > 0 ? ` (${totalFailed} sin responder; revisa fuentes activas)` : '';
+        app.showSnackbar(`Reparadas ${totalRepaired} entradas → ${totalSplit} títulos recuperados${failNote}`);
+      }
+    } catch (err) {
+      app.showSnackbar(err?.message || 'Error al reparar fuentes fusionadas');
+    } finally {
+      repairBtn.disabled = false;
+    }
     return;
   }
 

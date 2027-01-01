@@ -687,15 +687,16 @@ export function createSourceFromManifest(manifest) {
     source.checkLatest = async (id, opts = {}) => {
       const spec = ops.checkLatest || ops.detail;
       const d = await executeMangaDetail(manifest, spec, id, opts, timeoutMs, true);
-      return {
+      const out = {
         sourceId: manifest.id,
         id: d.id,
-        title: d.title,
-        altTitles: d.altTitles,
-        cover: d.cover,
         chaptersCount: d.chaptersCount,
         latestChapter: d.latestChapter
       };
+      if (d.title) out.title = d.title;
+      if (Array.isArray(d.altTitles) && d.altTitles.length > 0) out.altTitles = d.altTitles;
+      if (d.cover) out.cover = d.cover;
+      return out;
     };
   }
 
@@ -933,11 +934,26 @@ async function executeMangaDetail(manifest, spec, rawId, opts, timeoutMs, isChec
     throw new Error(`${manifest.name} no devolvió capítulos.`);
   }
 
+  const resolvedTitle = meta.title ? String(meta.title).trim() : '';
+  const resolvedAltTitles = Array.isArray(meta.altTitles) && meta.altTitles.length > 0
+    ? meta.altTitles
+    : (resolvedTitle ? [resolvedTitle] : []);
+
+  if (isCheckOnly && !root) {
+    return {
+      sourceId: manifest.id,
+      id: resolvedId,
+      chaptersCount: stats.chaptersCount || reportedCount,
+      latestChapter: stats.latestChapter || reportedCount,
+      chapters
+    };
+  }
+
   return {
     sourceId: manifest.id,
     id: resolvedId,
-    title: String(meta.title || 'Sin título').trim(),
-    altTitles: Array.isArray(meta.altTitles) && meta.altTitles.length > 0 ? meta.altTitles : [String(meta.title || 'Sin título').trim()],
+    title: isCheckOnly ? resolvedTitle : (resolvedTitle || 'Sin título'),
+    altTitles: isCheckOnly ? resolvedAltTitles : (resolvedAltTitles.length > 0 ? resolvedAltTitles : ['Sin título']),
     description: String(meta.description || 'Sin sinopsis disponible.'),
     cover: normalizeUrlMaybe(meta.cover || '', baseUrl),
     status: String(meta.status || ''),

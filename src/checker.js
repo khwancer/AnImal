@@ -15,6 +15,19 @@ const activeChecks = new Map();
 const DEFAULT_HOST_CONCURRENCY = 3;
 const DEFAULT_HOST_PACING_MS = 80;
 
+const PLACEHOLDER_CHECKER_TITLES = new Set(['sin titulo', 'untitled', 'unknown', 'desconocido']);
+
+function isRealTitle(raw) {
+  const norm = String(raw || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return norm.length > 0 && !PLACEHOLDER_CHECKER_TITLES.has(norm);
+}
+
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -96,7 +109,7 @@ async function runMediaCheck(media, settings, { onlyMissing = false, includeAllS
       if (seenKeys.has(taskKey)) continue;
       seenKeys.add(taskKey);
 
-      const hasMeta = Boolean(s.title && s.cover && Array.isArray(s.altTitles) && s.altTitles.length > 0);
+      const hasMeta = Boolean(isRealTitle(s.title) && s.cover && Array.isArray(s.altTitles) && s.altTitles.some(isRealTitle));
       if (!tasksBySource.has(s.sourceId)) {
         tasksBySource.set(s.sourceId, []);
       }
@@ -133,10 +146,12 @@ async function runMediaCheck(media, settings, { onlyMissing = false, includeAllS
       sourceUpdated = true;
       const nextCount = d.chaptersCount !== undefined ? d.chaptersCount : s.chaptersCount;
       const nextLatest = d.latestChapter !== undefined ? d.latestChapter : s.latestChapter;
+      const cleanIncomingAlts = Array.isArray(d.altTitles) ? d.altTitles.filter(isRealTitle) : [];
+      const cleanExistingAlts = Array.isArray(s.altTitles) ? s.altTitles.filter(isRealTitle) : [];
       return {
         ...s,
-        title: d.title || s.title,
-        altTitles: d.altTitles?.length ? d.altTitles : s.altTitles || [],
+        title: isRealTitle(d.title) ? d.title : s.title,
+        altTitles: cleanIncomingAlts.length > 0 ? cleanIncomingAlts : cleanExistingAlts,
         cover: s.cover || d.cover || '',
         chaptersCount: nextCount,
         latestChapter: nextLatest

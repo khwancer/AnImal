@@ -136,6 +136,18 @@ export function normalizeTitle(str) {
     .trim();
 }
 
+const PLACEHOLDER_TITLES = new Set([
+  'sin titulo',
+  'untitled',
+  'unknown',
+  'desconocido'
+]);
+
+export function isPlaceholderTitle(str) {
+  const norm = normalizeTitle(str);
+  return !norm || PLACEHOLDER_TITLES.has(norm);
+}
+
 export function getNormalizedTitleSet(obj) {
   const set = new Set();
   const candidates = [
@@ -145,7 +157,7 @@ export function getNormalizedTitleSet(obj) {
   ];
   for (const raw of candidates) {
     const norm = normalizeTitle(raw);
-    if (norm.length >= 3) {
+    if (norm.length >= 3 && !PLACEHOLDER_TITLES.has(norm)) {
       set.add(norm);
     }
   }
@@ -278,7 +290,7 @@ function recomputeEntryFields(media, entry) {
       ...(Array.isArray(entry.altTitles) ? entry.altTitles : []),
       ...sources.flatMap((s) => [s.title, ...(Array.isArray(s.altTitles) ? s.altTitles : [])])
     ]
-      .filter((v) => typeof v === 'string' && v.trim())
+      .filter((v) => typeof v === 'string' && v.trim() && !isPlaceholderTitle(v))
       .map((v) => v.trim())
   );
   entry.altTitles = Array.from(altSet);
@@ -374,7 +386,7 @@ function mergeTwoEntries(media, primary, secondary) {
 
   const combined = {
     ...primary,
-    title: primary.title || secondary.title,
+    title: !isPlaceholderTitle(primary.title) ? primary.title : secondary.title,
     cover: primary.cover || secondary.cover,
     status: primary.status || secondary.status,
     favorite: Boolean(primary.favorite || secondary.favorite),
@@ -634,6 +646,110 @@ async function consolidateLibraryMap(media, rawLib, forceSave = false) {
   }
 
   return nextLib;
+}
+
+export function isEntryAffectedByPlaceholderMerge(entry) {
+  if (!entry || !Array.isArray(entry.sources) || entry.sources.length <= 1) return false;
+  if (isPlaceholderTitle(entry.title)) return true;
+  if (Array.isArray(entry.altTitles) && entry.altTitles.some((t) => isPlaceholderTitle(t))) return true;
+  return entry.sources.some((s) => isPlaceholderTitle(s?.title));
+}
+
+export async function repairMergedPlaceholderEntries(media, { getSourceAdapter } = {}) {
+  const m = normalizeMedia(media);
+  const keys = getMediaConfig(m).storageKeys;
+  const rawLib = await getRaw(keys.library, {});
+  const allProgress = await getRaw(keys.progress, {});
+
+  const targets = Object.entries(rawLib || {}).filter(
+    ([k, v]) => isSafeObjectKey(k) && v && isEntryAffectedByPlaceholderMerge(v)
+  );
+  if (targets.length === 0) {
+    return { repairedEntries: 0, splitCount: 0, failedSources: [], backupKey: null };
+  }
+
+  // Backup completo antes de tocar la biblioteca
+  const backupKey = `${keys.library}_backup_before_repair_${Date.now()}`;
+  await setRaw(backupKey, { library: rawLib, progress: allProgress, createdAt: Date.now() });
+
+  const nextRaw = { ...rawLib };
+  const nextProgress = { ...allProgress };
+  const failedSources = [];
+  let splitCount = 0;
+
+  for (const [oldKey, entry] of targets) {
+    const oldTokens = Array.isArray(allProgress[oldKey]) ? allProgress[oldKey] : [];
+    delete nextRaw[oldKey];
+
+    for (const src of entry.sources || []) {
+      const adapter = typeof getSourceAdapter === 'function' ? getSourceAdapter(m, src.sourceId) : null;
+      let recoveredTitle = !isPlaceholderTitle(src.title) ? src.title : '';
+      let recoveredAlts = Array.isArray(src.altTitles)
+        ? src.altTitles.filter((t) => typeof t === 'string' && !isPlaceholderTitle(t))
+        : [];
+      let recoveredCover = src.cover || '';
+      let recoveredStatus = src.status || '';
+
+      if (adapter && !src.externalOnly && src.sourceId !== MANUAL_SOURCE_ID) {
+        try {
+          const detail = m === 'manga' && adapter.getMangaDetail
+            ? await adapter.getMangaDetail(src.id)
+            : m === 'anime' && adapter.getAnimeDetail
+              ? await adapter.getAnimeDetail(src.id)
+              : null;
+          if (detail) {
+            if (!isPlaceholderTitle(detail.title)) recoveredTitle = detail.title;
+            if (Array.isArray(detail.altTitles)) {
+              recoveredAlts = detail.altTitles.filter((t) => typeof t === 'string' && !isPlaceholderTitle(t));
+            }
+            if (detail.cover) recoveredCover = detail.cover;
+            if (detail.status) recoveredStatus = detail.status;
+          }
+        } catch (err) {
+          failedSources.push({ sourceId: src.sourceId, id: src.id, error: err?.message || 'error' });
+        }
+      }
+
+      const finalTitle = recoveredTitle || `Sin título (${src.sourceId}:${src.id})`;
+      const newKey = makeItemKey(src.sourceId || MANUAL_SOURCE_ID, src.id || `r_${Date.now()}_${splitCount}`);
+      const rebuiltSrc = normalizeSourceObj(m, {
+        ...src,
+        title: finalTitle,
+        altTitles: recoveredAlts.length > 0 ? recoveredAlts : (recoveredTitle ? [recoveredTitle] : []),
+        cover: recoveredCover,
+        status: recoveredStatus
+      });
+
+      nextRaw[newKey] = normalizeEntry(m, newKey, {
+        key: newKey,
+        title: finalTitle,
+        altTitles: rebuiltSrc.altTitles,
+        cover: recoveredCover,
+        status: recoveredStatus,
+        readingStatus: entry.readingStatus,
+        favorite: false,
+        sources: [rebuiltSrc],
+        addedAt: entry.addedAt || Date.now(),
+        updatedAt: Date.now()
+      });
+
+      // Reasigna tokens de progreso específicos si existen
+      const matchedTokens = oldTokens.filter((tok) => String(tok).startsWith(`${src.sourceId}:`));
+      if (matchedTokens.length > 0) {
+        nextProgress[newKey] = Array.from(new Set([...(nextProgress[newKey] || []), ...matchedTokens]));
+      }
+      splitCount++;
+    }
+  }
+
+  await setRaw(keys.progress, nextProgress);
+  const finalLib = await consolidateLibraryMap(m, nextRaw, true);
+  return {
+    repairedEntries: targets.length,
+    splitCount: Object.keys(finalLib).length - (Object.keys(rawLib).length - targets.length),
+    failedSources,
+    backupKey
+  };
 }
 
 export async function getLibrary(media) {

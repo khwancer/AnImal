@@ -1,7 +1,7 @@
 import { getMediaConfig } from '../domain.js';
 import { getMascot, getMediaTheme } from '../mascots.js';
 import { getCoverCacheStats, clearCoverCache } from '../covers.js';
-import { exportBackupData, clearHistory } from '../storage.js';
+import { exportBackupData, clearHistory, isEntryAffectedByPlaceholderMerge } from '../storage.js';
 import { DEFAULT_CATALOG_URL } from '../sources/catalog.js';
 import {
   escapeHtml,
@@ -274,6 +274,8 @@ export function renderSettingsView(state, container) {
   const hasDataSaver = activeMangaManifests.some((m) => m.capabilities?.dataSaver);
   const hasLangFilter = activeMangaManifests.some((m) => m.capabilities?.langs);
   const hasNsfwFilter = activeMangaManifests.some((m) => m.capabilities?.includeNsfw);
+  const affectedMangaCount = Object.values(state.libraries.manga || {}).filter(isEntryAffectedByPlaceholderMerge).length;
+  const affectedAnimeCount = Object.values(state.libraries.anime || {}).filter(isEntryAffectedByPlaceholderMerge).length;
 
   container.innerHTML = `
     <div class="settings-wrap">
@@ -288,7 +290,17 @@ export function renderSettingsView(state, container) {
             <button class="btn-ghost" type="button" data-export-scope="both">Exportar Todo AnImal (v3)</button>
             <button class="btn-ghost" type="button" data-export-scope="manga">Solo Mangas (v2)</button>
             <button class="btn-ghost" type="button" data-export-scope="anime">Solo Animes (v2)</button>
+            ${
+              affectedMangaCount > 0 || affectedAnimeCount > 0
+                ? `<button class="btn-primary" type="button" data-repair-merged="both">Reparar fusionados (${affectedMangaCount + affectedAnimeCount})</button>`
+                : `<button class="btn-ghost" type="button" data-repair-merged="both">Reparar fusionados</button>`
+            }
           </div>
+          ${
+            affectedMangaCount > 0 || affectedAnimeCount > 0
+              ? `<p class="settings-desc" style="margin:8px 0 0;color:#f59e0b;">Detectados ${affectedMangaCount} mangas y ${affectedAnimeCount} animes afectados por fusión de «Sin título». Se creará un respaldo automático en almacenamiento local antes de separar y recuperar sus títulos reales.</p>`
+              : ''
+          }
         </div>
       </section>
 

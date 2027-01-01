@@ -4,6 +4,7 @@ import {
   makeItemKey,
   safeHttpUrl,
   isItemConsumed,
+  isEntryAffectedByPlaceholderMerge,
   getCachedAnimeDetails,
   saveCachedAnimeDetails,
   getProgressTokens,
@@ -609,6 +610,22 @@ export function renderDetailPane(state, container) {
         ${ctaHtml}
       </div>
     </div>
+
+    ${
+      isEntryAffectedByPlaceholderMerge(entry)
+        ? `
+      <div class="pane-section">
+        <div class="cloudflare-banner" style="width:100%;padding:12px 14px;">
+          <p style="font-size:12.5px;">
+            Esta entrada contiene fuentes con <strong>«Sin título»</strong> que se fusionaron por error (${entry.sources.length} fuentes). Pulsa reparar para crear un respaldo automático, separar cada fuente y recuperar sus títulos reales.
+          </p>
+          <div class="cloudflare-banner-actions">
+            <button class="btn-primary btn-sm" type="button" data-repair-merged="${escapeHtml(media)}">Reparar y separar fuentes</button>
+          </div>
+        </div>
+      </div>`
+        : ''
+    }
 
     ${synopsisHtml}
 
