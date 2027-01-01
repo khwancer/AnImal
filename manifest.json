@@ -20,25 +20,10 @@
     "service_worker": "background.js",
     "type": "module"
   },
-  "content_scripts": [
-    {
-      "matches": [
-        "https://capibaratraductor.com/*",
-        "https://nexusscanlation.com/*",
-        "https://tvanime.tv/*",
-        "https://*.tvanime.tv/*",
-        "https://jkanime.net/*",
-        "https://*.jkanime.net/*",
-        "https://animeyt.cc/*",
-        "https://*.animeyt.cc/*"
-      ],
-      "js": ["content_tracker.js"],
-      "run_at": "document_idle"
-    }
-  ],
   "permissions": [
     "storage",
     "declarativeNetRequest",
+    "scripting",
     "alarms",
     "notifications"
   ],

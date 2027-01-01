@@ -698,8 +698,6 @@ const app = {
     this.renderAll();
     if (nextView === 'explore') {
       await loadExploreData(this);
-    } else if (nextView === 'settings') {
-      await this.refreshCatalog({ force: false });
     }
   },
 
@@ -1549,7 +1547,6 @@ document.addEventListener('click', async (e) => {
 
   if (target.closest('[data-go-settings-sources]')) {
     await app.setView('settings');
-    await app.refreshCatalog({ force: false });
     document.getElementById('settings-sources-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     return;
   }
@@ -1999,7 +1996,4 @@ if (typeof chrome !== 'undefined' && chrome?.storage?.onChanged) {
 (async function init() {
   await app.reloadAllFromStorage();
   await applyHashRoute();
-  if (state.view === 'settings') {
-    app.refreshCatalog({ force: false });
-  }
 })();

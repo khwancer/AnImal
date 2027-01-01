@@ -135,29 +135,6 @@ export async function fetchCatalogIndex(catalogUrl = DEFAULT_CATALOG_URL) {
       sources: json.sources.filter((s) => s && isSafeKey(s.id) && isValidMedia(s.media))
     };
   } catch (remoteErr) {
-    // Fallback al catálogo incluido localmente en la extensión (modo sin conexión)
-    if (typeof chrome !== 'undefined' && chrome?.runtime?.getURL) {
-      try {
-        const localUrl = chrome.runtime.getURL('catalog/index.json');
-        const res = await fetch(localUrl);
-        if (res.ok) {
-          const json = await res.json();
-          if (json && Array.isArray(json.sources)) {
-            return {
-              ok: true,
-              origin: 'local',
-              catalogUrl: targetUrl,
-              baseUrl: chrome.runtime.getURL('catalog/'),
-              version: json.version || 1,
-              remoteError: remoteErr?.message || 'Sin conexión con GitHub',
-              sources: json.sources.filter((s) => s && isSafeKey(s.id) && isValidMedia(s.media))
-            };
-          }
-        }
-      } catch {
-        // Sin fallback disponible
-      }
-    }
     throw new Error(`No se pudo cargar el catálogo (${remoteErr?.message || 'error de red'}).`);
   }
 }
@@ -256,6 +233,46 @@ export async function syncDynamicDnrRules(installedMap) {
   });
 }
 
+const TRACKER_SCRIPT_ID = 'animal_dynamic_tracker';
+
+export async function syncDynamicTrackerScripts(installedMap) {
+  if (typeof chrome === 'undefined' || !chrome?.scripting?.registerContentScripts) {
+    return;
+  }
+  const matches = new Set();
+  for (const item of Object.values(installedMap || {})) {
+    if (!item || item.enabled === false || !item.manifest) continue;
+    for (const rawHost of Array.isArray(item.manifest.trackerHosts) ? item.manifest.trackerHosts : []) {
+      const host = String(rawHost || '').replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/.*$/, '').toLowerCase();
+      if (!host || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(host)) continue;
+      matches.add(`https://${host}/*`);
+      matches.add(`https://*.${host}/*`);
+    }
+  }
+
+  try {
+    await chrome.scripting.unregisterContentScripts({ ids: [TRACKER_SCRIPT_ID] });
+  } catch {
+    // No estaba registrado aún
+  }
+
+  if (matches.size > 0) {
+    try {
+      await chrome.scripting.registerContentScripts([
+        {
+          id: TRACKER_SCRIPT_ID,
+          matches: Array.from(matches),
+          js: ['content_tracker.js'],
+          runAt: 'document_idle',
+          persistAcrossSessions: true
+        }
+      ]);
+    } catch {
+      // Puede fallar si aún falta el permiso de alguno de los hosts
+    }
+  }
+}
+
 export async function installSourceManifest(manifest, { catalogUrl = '', skipPermissionPrompt = false } = {}) {
   const check = validateSourceManifest(manifest);
   if (!check.valid) {
@@ -281,6 +298,7 @@ export async function installSourceManifest(manifest, { catalogUrl = '', skipPer
   };
   await saveInstalledSourcesMap(map);
   await syncDynamicDnrRules(map);
+  await syncDynamicTrackerScripts(map);
   return map;
 }
 
@@ -300,6 +318,7 @@ export async function toggleInstalledSource(sourceId, enabled) {
   entry.updatedAt = Date.now();
   await saveInstalledSourcesMap(map);
   await syncDynamicDnrRules(map);
+  await syncDynamicTrackerScripts(map);
   return map;
 }
 
@@ -310,5 +329,6 @@ export async function removeInstalledSource(sourceId) {
   delete map[sourceId];
   await saveInstalledSourcesMap(map);
   await syncDynamicDnrRules(map);
+  await syncDynamicTrackerScripts(map);
   return map;
 }

@@ -2,7 +2,7 @@
 // Inicia en blanco ({} / []) hasta que el usuario active fuentes desde el catálogo o importe un .json.
 import { normalizeMedia } from '../domain.js';
 import { createSourceFromManifest } from './engine.js';
-import { getInstalledSourcesMap, syncDynamicDnrRules } from './catalog.js';
+import { getInstalledSourcesMap, syncDynamicDnrRules, syncDynamicTrackerScripts } from './catalog.js';
 
 let SOURCES_BY_MEDIA = {
   manga: {},
@@ -57,8 +57,9 @@ export async function initSourceRegistry({ syncRules = false } = {}) {
   if (syncRules) {
     try {
       await syncDynamicDnrRules(map);
+      await syncDynamicTrackerScripts(map);
     } catch {
-      // Ignore DNR sync errors outside extension context
+      // Ignore DNR/scripting sync errors outside extension context
     }
   }
   return map;
