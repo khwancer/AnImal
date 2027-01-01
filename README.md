@@ -1,38 +1,56 @@
+<div align="center">
+
 # AnImal
 
-Extensión unificada de Chrome y Brave (Manifest V3) para gestionar tu biblioteca de **Mangas** y **Animes** desde una sola interfaz, con lector integrado, reproductor híbrido y seguimiento automático de progreso.
+**Mangas y animes juntos en una sola extensión para navegador.**
 
-## Fuentes integradas
+Tu biblioteca unificada con lector de manga/manhwa, reproductor de anime, alertas de nuevos lanzamientos y seguimiento automático de progreso.
 
-- **Mangas:** MangaDex, ManhwaWeb, CapibaraTraductor y Nexus Scan (más enlaces manuales).
-- **Animes:** TVAnime, JKAnime y AnimeYT (más enlaces manuales).
-- **Portadas HD (Mangas):** AniList, Kitsu y MangaUpdates.
+<br/>
 
-## Cómo cargar la extensión en Chrome o Brave
+[![Descargar AnImal v1.0.0](https://img.shields.io/badge/Descargar-AnImal%20v1.0.0%20(.zip)-8B5CF6?style=for-the-badge&logo=googlechrome&logoColor=white)](https://github.com/khwancer/AnImal/releases/latest/download/AnImal-v1.0.0.zip)
 
-1. Abre `chrome://extensions` (o `brave://extensions`).
-2. Activa **Modo de desarrollador** en la esquina superior derecha.
-3. Haz clic en **Cargar descomprimida** (`Load unpacked`).
-4. Selecciona la carpeta `AnImal`.
-5. Fija el icono de **AnImal** en la barra del navegador y haz clic para abrir la aplicación en pestaña completa.
+![Chrome y Brave](https://img.shields.io/badge/Navegador-Chrome%20%7C%20Brave%20%7C%20Edge-4285F4?style=flat-square&logo=googlechrome&logoColor=white)
+![Versión 1.0.0](https://img.shields.io/badge/Versi%C3%B3n-1.0.0-informational?style=flat-square)
+![Idioma Español](https://img.shields.io/badge/Idioma-Espa%C3%B1ol-orange?style=flat-square)
 
-## Atajos de teclado
+</div>
 
-| Atajo | Acción |
-| --- | --- |
-| `/` | Enfocar la barra de búsqueda |
-| `Esc` | Cerrar el lector/reproductor o el panel lateral de ficha |
-| `F` | Pantalla completa dentro del lector o reproductor |
-| `C` | Alternar Modo Cine en el reproductor de anime |
-| `Shift + ←` / `Shift + →` | Capítulo o episodio anterior / siguiente |
-| `←` / `→` / `Espacio` | Navegar páginas en modo Página única del lector de manga |
+---
 
-## Respaldos y migración desde AnimalReader / AnimalViewer
+## Cómo instalar
 
-Desde el botón **Importar respaldo** en el rail izquierdo o desde **Ajustes → Respaldo y migración** puedes:
+1. Descarga **`AnImal-v1.0.0.zip`** desde el botón de arriba (o desde **[Releases](https://github.com/khwancer/AnImal/releases/latest)**) y descomprímelo en una carpeta.
+2. Abre `chrome://extensions`, `brave://extensions` o `edge://extensions` en tu navegador.
+3. Activa **Modo de desarrollador** en la esquina superior derecha.
+4. Haz clic en **Cargar descomprimida** y selecciona la carpeta descomprimida.
+5. Fija el ícono de **AnImal** en la barra y haz clic para abrirlo en pestaña completa.
 
-- Importar **Solo Mangas** (respaldo JSON de AnimalReader v1/v2 o sección de AnImal).
-- Importar **Solo Animes** (respaldo JSON de AnimalViewer v1/v2 o sección de AnImal).
-- Importar **Mangas + Animes** a la vez usando **1 archivo unificado AnImal v3** o **2 archivos heredados** (AnimalReader + AnimalViewer) simultáneamente.
-- Elegir entre **Combinar** (fusiona fuentes, progreso e historial sin perder datos) o **Reemplazar**, con vista previa previa y botón **Deshacer**.
-- Exportar un respaldo unificado **AnImal v3** o respaldos individuales compatibles con **v2**.
+---
+
+## Qué incluye AnImal
+
+- **Todo en un solo lugar**  
+  Combina tu biblioteca de **Mangas** y **Animes** en una sola interfaz rápida y limpia.
+
+- **Fuentes integradas**  
+  - **Mangas:** MangaDex, ManhwaWeb, CapibaraTraductor y Nexus Scan (con portadas HD de AniList, Kitsu y MangaUpdates).  
+  - **Animes:** TVAnime, JKAnime y AnimeYT.  
+  - También puedes agregar tus propios enlaces manuales.
+
+- **Lector y reproductor integrados**  
+  Lector de manga con modo cascada o página única, y reproductor de anime con selector de servidores, Modo Cine (`C`), pantalla completa (`F`) y seguimiento automático.
+
+- **Respaldos y migración fácil**  
+  Importa respaldos anteriores de **AnimalReader** y **AnimalViewer** (individuales o juntos), elige entre **Combinar** o **Reemplazar** con vista previa y deshacer, o exporta un respaldo unificado.
+
+- **Atajos de teclado**  
+  `/` buscar · `Esc` cerrar panel o reproductor · `F` pantalla completa · `C` Modo Cine · `Shift + ←/→` capítulo o episodio anterior/siguiente · `←/→/Espacio` pasar página.
+
+---
+
+<div align="center">
+
+Consulta siempre la última versión en **[Releases](https://github.com/khwancer/AnImal/releases/latest)**.
+
+</div>
