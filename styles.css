@@ -1538,6 +1538,17 @@ html[data-media="anime"] .media-switch::before {
   display: none;
 }
 
+.synopsis-details[open] {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.synopsis-details[open] .synopsis-preview,
+.synopsis-details[open] .synopsis-label-more,
+.synopsis-details:not([open]) .synopsis-label-less {
+  display: none;
+}
+
 .synopsis-text {
   margin: 0;
   font-size: 13px;
@@ -1547,7 +1558,7 @@ html[data-media="anime"] .media-switch::before {
 
 .synopsis-more {
   display: inline-block;
-  margin-top: 4px;
+  margin-top: 6px;
   color: var(--accent-text);
   font-size: 12px;
   font-weight: 600;

@@ -363,10 +363,11 @@ export function renderDetailPane(state, container) {
         <div class="pane-section">
           <details class="synopsis-details">
             <summary>
-              <p class="synopsis-text">${escapeHtml(description.slice(0, 175).trim())}…</p>
-              <span class="synopsis-more">Ver sinopsis completa</span>
+              <p class="synopsis-text synopsis-preview">${escapeHtml(description.slice(0, 175).trim())}…</p>
+              <span class="synopsis-more synopsis-label-more">Ver sinopsis completa</span>
+              <span class="synopsis-more synopsis-label-less">Ocultar sinopsis</span>
             </summary>
-            <p class="synopsis-text" style="margin-top:8px;">${escapeHtml(description)}</p>
+            <p class="synopsis-text synopsis-full">${escapeHtml(description)}</p>
           </details>
         </div>
       `;
